@@ -12,6 +12,6 @@ class ProfileAdmin(admin.ModelAdmin):
 
 @admin.register(PhysicalData)
 class PhysicalDataAdmin(admin.ModelAdmin):
-    list_display = ("user", "weight_kg", "height_cm", "bmi", "measured_at")
+    list_display = ("user", "weight_kg", "height_cm", "waist_circumference_cm", "body_fat_percentage", "measured_at")
     search_fields = ("user__username", "user__email")
-    readonly_fields = ("bmi",)
+    readonly_fields = ()

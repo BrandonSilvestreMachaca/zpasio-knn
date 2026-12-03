@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}Mi rutina de entrenamiento — Zpasio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Mi rutina de entrenamiento</h1>
+    {% if assignment %}
+        <p class="page-subtitle">{{ assignment.routine.name }} — {{ assignment.get_status_display }}</p>
+    {% else %}
+        <p class="page-subtitle">Estado actual de tu plan de entrenamiento</p>
+    {% endif %}
+</div>
+
+{% if assignment %}
+<div class="card-stack">
+    <section class="card-section" aria-labelledby="routine-info-heading">
+        <h3 id="routine-info-heading">Información de la rutina</h3>
+        <ul class="data-list">
+            <li><span class="label">Nombre</span><span class="value">{{ routine.name }}</span></li>
+            <li><span class="label">Objetivo</span><span class="value">{{ routine.get_goal_display }}</span></li>
+            <li><span class="label">Nivel</span><span class="value">{{ routine.get_level_display }}</span></li>
+            <li><span class="label">Intensidad</span><span class="value">{{ routine.get_intensity_display }}</span></li>
+            <li><span class="label">Frecuencia semanal</span><span class="value">{{ routine.days_per_week }} día{{ routine.days_per_week|pluralize }} por semana</span></li>
+            <li><span class="label">Duración estimada por sesión</span><span class="value">{{ routine.estimated_duration_minutes }} minutos</span></li>
+            <li><span class="label">Estado de la asignación</span><span class="value">
+                <span class="status-badge
+                    {% if assignment.status == 'EN_PROGRESO' %}status-active{% endif %}
+                    {% if assignment.status == 'ASIGNADA' %}status-active{% endif %}
+                    {% if assignment.status == 'FINALIZADA' %}status-inactive{% endif %}
+                    {% if assignment.status == 'CANCELADA' %}status-inactive{% endif %}
+                ">
+                    {{ assignment.get_status_display }}
+                </span>
+            </span></li>
+            <li><span class="label">Fecha de inicio</span><span class="value">{{ assignment.start_date|date:"d/m/Y" }}</span></li>
+            <li><span class="label">Fecha de finalización</span><span class="value">{% if assignment.end_date %}{{ assignment.end_date|date:"d/m/Y" }}{% else %}—{% endif %}</span></li>
+            <li><span class="label">Entrenador asignado</span><span class="value">{{ assignment.trainer.full_name|default:assignment.trainer.username }}</span></li>
+            {% if assignment.observations %}
+            <li><span class="label">Observaciones del entrenador</span><span class="value">{{ assignment.observations }}</span></li>
+            {% endif %}
+        </ul>
+    </section>
+
+    {% if session_blocks %}
+        {% for session, exercises in session_blocks %}
+        <section class="card-section" aria-labelledby="session-{{ session.pk }}-heading">
+            <h3 id="session-{{ session.pk }}-heading">
+                Sesión {{ session.order }} — {{ session.name }}
+            </h3>
+            {% if exercises %}
+            <div class="exercise-list">
+                {% for item in exercises %}
+                <div class="exercise-card">
+                    <div class="exercise-header">
+                        <span class="exercise-order">{{ item.order }}.</span>
+                        <span class="exercise-name">{{ item.exercise.name }}</span>
+                        <span class="exercise-muscle">{{ item.exercise.get_muscle_group_display }}</span>
+                    </div>
+                    <div class="exercise-details">
+                        <span class="detail sets">
+                            <strong>{{ item.sets }}</strong> serie{{ item.sets|pluralize }}
+                        </span>
+                        {% if item.repetitions is not None %}
+                        <span class="detail reps">
+                            <strong>{{ item.repetitions }}</strong> repetición{{ item.repetitions|pluralize }}
+                        </span>
+                        {% else %}
+                        <span class="detail duration">
+                            <strong>{{ item.duration_seconds }}</strong> seg.
+                        </span>
+                        {% endif %}
+                        <span class="detail rest">
+                            <strong>{{ item.rest_seconds }}</strong> seg. descanso
+                        </span>
+                    </div>
+                    {% if item.exercise.description %}
+                    <div class="exercise-description">{{ item.exercise.description }}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="note">Esta sesión no tiene ejercicios configurados.</p>
+            {% endif %}
+        </section>
+        {% endfor %}
+
+        {% if loose_items %}
+        <section class="card-section" aria-labelledby="loose-heading">
+            <h3 id="loose-heading">Ejercicios adicionales</h3>
+            <div class="exercise-list">
+                {% for item in loose_items %}
+                <div class="exercise-card">
+                    <div class="exercise-header">
+                        <span class="exercise-order">{{ item.order }}.</span>
+                        <span class="exercise-name">{{ item.exercise.name }}</span>
+                        <span class="exercise-muscle">{{ item.exercise.get_muscle_group_display }}</span>
+                    </div>
+                    <div class="exercise-details">
+                        <span class="detail sets">
+                            <strong>{{ item.sets }}</strong> serie{{ item.sets|pluralize }}
+                        </span>
+                        {% if item.repetitions is not None %}
+                        <span class="detail reps">
+                            <strong>{{ item.repetitions }}</strong> repetición{{ item.repetitions|pluralize }}
+                        </span>
+                        {% else %}
+                        <span class="detail duration">
+                            <strong>{{ item.duration_seconds }}</strong> seg.
+                        </span>
+                        {% endif %}
+                        <span class="detail rest">
+                            <strong>{{ item.rest_seconds }}</strong> seg. descanso
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+    {% else %}
+        <section class="card-section" aria-labelledby="flat-heading">
+            <h3 id="flat-heading">Ejercicios</h3>
+            {% if loose_items %}
+            <div class="exercise-list">
+                {% for item in loose_items %}
+                <div class="exercise-card">
+                    <div class="exercise-header">
+                        <span class="exercise-order">{{ item.order }}.</span>
+                        <span class="exercise-name">{{ item.exercise.name }}</span>
+                        <span class="exercise-muscle">{{ item.exercise.get_muscle_group_display }}</span>
+                    </div>
+                    <div class="exercise-details">
+                        <span class="detail sets">
+                            <strong>{{ item.sets }}</strong> serie{{ item.sets|pluralize }}
+                        </span>
+                        {% if item.repetitions is not None %}
+                        <span class="detail reps">
+                            <strong>{{ item.repetitions }}</strong> repetición{{ item.repetitions|pluralize }}
+                        </span>
+                        {% else %}
+                        <span class="detail duration">
+                            <strong>{{ item.duration_seconds }}</strong> seg.
+                        </span>
+                        {% endif %}
+                        <span class="detail rest">
+                            <strong>{{ item.rest_seconds }}</strong> seg. descanso
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="note">
+                {% if routine.exercises_count == 0 %}
+                Esta rutina no tiene ejercicios configurados. Contacta a tu entrenador.
+                {% else %}
+                No hay ejercicios para mostrar.
+                {% endif %}
+            </p>
+            {% endif %}
+        </section>
+    {% endif %}
+</div>
+
+<div class="actions">
+    <a class="btn btn-secondary" href="{% url 'profiles:detail' %}">Volver a mi perfil</a>
+    <a class="btn btn-secondary" href="{% url 'routines:assignment_list' %}">Ver historial de asignaciones</a>
+</div>
+
+{% else %}
+<div class="card-stack">
+    <section class="card-section">
+        <h3>Sin rutina asignada</h3>
+        <p class="note" style="text-align: center; padding: var(--space-6);">
+            <strong>Todavía no tienes una rutina de entrenamiento asignada por tu entrenador.</strong>
+        </p>
+        {% if latest_assignment %}
+        <p class="note" style="text-align: center;">
+            Tu última asignación fue <strong>{{ latest_assignment.routine.name }}</strong>
+            ({{ latest_assignment.get_status_display }}, iniciada el {{ latest_assignment.start_date|date:"d/m/Y" }}).
+        </p>
+        <div class="actions">
+            <a class="btn btn-secondary" href="{% url 'routines:assignment_list' %}">Ver historial completo</a>
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endif %}
+{% endblock %}

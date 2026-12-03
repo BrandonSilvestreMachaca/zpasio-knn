@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} — Zpasio{% endblock %}
+
+{% block content %}
+<div class="tracking-workflow-page tracking-workflow-editor tracking-core-page">
+<header class="tracking-workflow-heading">
+    <span class="tracking-core-icon">{% include "profiles/pilot_icon.html" with icon="calendar" only %}</span>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">Asignación: {{ assignment.routine.name }} · {{ assignment.user.full_name|default:assignment.user.username }}</p>
+</header>
+    <form method="post" class="form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        {% if form.assignment.widget.input_type == "hidden" %}
+            {{ form.assignment }}
+            {{ form.assignment.errors }}
+        {% else %}
+            <div class="form-row">
+                {{ form.assignment.label_tag }}
+                {{ form.assignment }}
+                {% if form.assignment.help_text %}<div id="{{ form.assignment.auto_id }}_helptext" class="help-text">{{ form.assignment.help_text }}</div>{% endif %}
+                {{ form.assignment.errors }}
+            </div>
+        {% endif %}
+
+        <fieldset class="tracking-measurement">
+            <legend>Periodo de seguimiento</legend>
+            <div class="tracking-workflow-fields">
+                <div class="form-row">
+                    {{ form.start_date.label_tag }}
+                    {{ form.start_date }}
+                    {% if form.start_date.help_text %}<div id="{{ form.start_date.auto_id }}_helptext" class="help-text">{{ form.start_date.help_text }}</div>{% endif %}
+                    {{ form.start_date.errors }}
+                </div>
+                <div class="form-row">
+                    {{ form.planned_duration_days.label_tag }}
+                    {{ form.planned_duration_days }}
+                    {% if form.planned_duration_days.help_text %}<div id="{{ form.planned_duration_days.auto_id }}_helptext" class="help-text">{{ form.planned_duration_days.help_text }}</div>{% endif %}
+                    {{ form.planned_duration_days.errors }}
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="form-row">
+            {{ form.observations.label_tag }}
+            {{ form.observations }}
+            {% if form.observations.help_text %}<div id="{{ form.observations.auto_id }}_helptext" class="help-text">{{ form.observations.help_text }}</div>{% endif %}
+            {{ form.observations.errors }}
+        </div>
+
+        <div class="actions">
+            <button type="submit" class="btn">{{ title }}</button>
+            <a href="{% url 'profiles:client_detail' assignment.user.username %}" class="btn btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

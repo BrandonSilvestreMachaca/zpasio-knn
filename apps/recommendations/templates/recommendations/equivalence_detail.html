@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Detalle de equivalencia — Zpasio{% endblock %}
+{% block content %}
+<div class="routine-visual-page">
+    <div class="card-stack">
+        <header class="assignment-list-heading">
+            <h1 class="page-title">{% if original %}{{ original.name }}{% else %}Ejercicio {{ original_id }}{% endif %} → {{ version.substitute.name }}</h1>
+            <p class="page-subtitle">Versión {{ version.version }} · {{ version.get_status_display }}</p>
+        </header>
+        <section class="card-section">
+            <h2>Datos técnicos</h2>
+            <ul class="data-list">
+                <li><span class="label">Regla</span><span class="value">{{ version.rule_id }}</span></li>
+                <li><span class="label">Puesto actual</span><span class="value">{{ version.original_slot.routine.name }} · {{ version.original_slot.session.name|default:"—" }} · {{ version.original_slot.order }} (ID {{ version.original_slot_id }})</span></li>
+                {% if original %}<li><span class="label">Original</span><span class="value">{{ original.get_muscle_group_display }} · {{ original.get_difficulty_display }}</span></li>{% endif %}
+                <li><span class="label">Sustituto</span><span class="value">{{ version.substitute.get_muscle_group_display }} · {{ version.substitute.get_difficulty_display }}</span></li>
+                <li><span class="label">Variante</span><span class="value">{{ version.variant }}</span></li>
+                <li><span class="label">Función preservada</span><span class="value">{{ version.preserved_function }}</span></li>
+                <li><span class="label">Equipamiento</span><span class="value">{{ version.required_equipment|join:", "|default:"Sin requisitos registrados" }}</span></li>
+                <li><span class="label">Condiciones</span><span class="value">{{ version.conditions|join:", "|default:"Sin condiciones registradas" }}</span></li>
+                <li><span class="label">Motivo técnico</span><span class="value">{{ version.technical_reason }}</span></li>
+                <li><span class="label">Prescripción</span><span class="value">{{ version.sets }} series × {% if version.repetitions is not None %}{{ version.repetitions }} repeticiones{% else %}{{ version.duration_seconds }} s{% endif %} · Descanso {{ version.rest_seconds }} s</span></li>
+                <li><span class="label">Proponente</span><span class="value">{{ version.proposed_by.full_name|default:version.proposed_by.username }} · {{ version.created_at|date:"d/m/Y H:i" }}</span></li>
+                {% if version.authorized_by %}<li><span class="label">Autorizó</span><span class="value">{{ version.authorized_by.full_name|default:version.authorized_by.username }} · {{ version.authorized_at|date:"d/m/Y H:i" }}</span></li>{% endif %}
+                {% if version.revoked_by %}<li><span class="label">Revocó</span><span class="value">{{ version.revoked_by.full_name|default:version.revoked_by.username }} · {{ version.revoked_at|date:"d/m/Y H:i" }} · {{ version.revocation_reason }}</span></li>{% endif %}
+            </ul>
+        </section>
+        <section class="card-section">
+            <h2>Historial de auditoría</h2>
+            <ol>
+                {% for event in events %}
+                <li>
+                    <strong>{{ event.get_action_display }}</strong> · {{ event.actor.full_name|default:event.actor.username }} · {{ event.created_at|date:"d/m/Y H:i" }}
+                    <p>{% if event.from_status %}{{ event.get_from_status_display }} → {% endif %}{{ event.get_to_status_display }}. {{ event.reason }}</p>
+                </li>
+                {% empty %}
+                <li>No hay eventos registrados.</li>
+                {% endfor %}
+            </ol>
+        </section>
+        {% if perms.recommendations.authorize_exercise_equivalence and version.status == "pending" or authorize_form.errors %}
+        <form class="form" method="post" action="{% url 'recommendations:equivalence_authorize' version.pk %}">
+            {% csrf_token %}
+            <h2>Autorizar esta versión</h2>
+            {{ authorize_form.as_p }}
+            {% if version.status == "pending" %}<button type="submit" class="btn">Autorizar versión</button>{% endif %}
+        </form>
+        {% endif %}
+        {% if perms.recommendations.revoke_exercise_equivalence and version.status == "authorized" or revoke_form.errors %}
+        <form class="form" method="post" action="{% url 'recommendations:equivalence_revoke' version.pk %}">
+            {% csrf_token %}
+            <h2>Revocar esta versión</h2>
+            {{ revoke_form.as_p }}
+            {% if version.status == "authorized" %}<button type="submit" class="btn">Revocar versión</button>{% endif %}
+        </form>
+        {% endif %}
+        <div class="actions">
+            {% if perms.recommendations.propose_exercise_equivalence %}<a class="btn" href="{% url 'recommendations:equivalence_new_version' version.pk %}">Proponer nueva versión</a>{% endif %}
+            <a class="btn btn-secondary" href="{% url 'recommendations:equivalence_list' %}">Volver a equivalencias</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

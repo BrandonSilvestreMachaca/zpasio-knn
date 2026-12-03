@@ -32,6 +32,56 @@ class ProfileAccessTest(TestCase):
         self.assertTrue(Profile.objects.filter(user=self.user).exists())
 
 
+class ClientDirectorySearchTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.trainer = User.objects.create(
+            username="trainer_ana", first_name="Ana María", role=User.Role.ENTRENADOR,
+        )
+        cls.ana = User.objects.create(
+            username="am_rivera", first_name="Ana María", last_name="Rivera Soto",
+            email="ana.fitness@example.com", role=User.Role.USUARIO,
+        )
+        cls.other = User.objects.create(
+            username="bruno", first_name="Bruno", last_name="Lima", role=User.Role.USUARIO,
+        )
+
+    def setUp(self):
+        self.url = reverse("profiles:client_list")
+        self.client.force_login(self.trainer)
+
+    def test_search_matches_each_field_and_full_name(self):
+        for query in ("ANA", "riVeR", "Ana María Rivera Soto", "maría   RIVERA", "M_RIV", "FITNESS@EXAMPLE"):
+            with self.subTest(query=query):
+                response = self.client.get(self.url, {"search": query})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(list(response.context["clients"]), [self.ana])
+                detail = reverse("profiles:client_detail", args=[self.ana.username])
+                self.assertContains(response, f'href="{detail}"')
+                self.assertContains(response, "Limpiar filtros")
+
+    def test_empty_search_lists_all_clients_in_existing_order(self):
+        for params in ({}, {"search": ""}, {"search": "   "}):
+            with self.subTest(params=params):
+                response = self.client.get(self.url, params)
+                self.assertEqual(list(response.context["clients"]), [self.ana, self.other])
+                self.assertNotContains(response, "Limpiar filtros")
+
+    def test_no_matches_keeps_search_term_and_clear_action(self):
+        response = self.client.get(self.url, {"search": "Inexistente"})
+        self.assertEqual(list(response.context["clients"]), [])
+        self.assertContains(response, "No se encontraron clientes")
+        self.assertContains(response, 'value="Inexistente"')
+        self.assertContains(response, f'href="{self.url}" class="btn btn-secondary">Limpiar filtros')
+        self.assertNotContains(response, "No hay clientes registrados.")
+
+    def test_search_keeps_existing_permissions(self):
+        self.client.force_login(self.ana)
+        self.assertEqual(self.client.get(self.url, {"search": "Bruno"}).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url, {"search": "Bruno"}).status_code, 302)
+
+
 class ProfileEditTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(

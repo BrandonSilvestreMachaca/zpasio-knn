@@ -3,9 +3,14 @@
 {% block title %}Detalle de asignación — Zpasio{% endblock %}
 
 {% block content %}
-<div class="card-stack">
+<div class="routine-visual-page assignment-detail-page">
+<header class="assignment-list-heading">
+    <h1 class="page-title">Detalle de asignación</h1>
+</header>
+
+<div class="card-stack routine-assignment-stack">
     <div class="card-section">
-        <h3>RUTINA ASIGNADA</h3>
+        <h3>Rutina asignada</h3>
         <ul class="data-list">
             <li><span class="label">Usuario</span><span class="value">{{ assignment.user.full_name|default:assignment.user.username }}</span></li>
             <li><span class="label">Entrenador</span><span class="value">{{ assignment.trainer.full_name|default:assignment.trainer.username }}</span></li>
@@ -24,7 +29,7 @@
             </span></li>
             <li><span class="label">Sesiones planificadas</span><span class="value">{{ assignment.planned_sessions }}</span></li>
             <li><span class="label">Sesiones realizadas</span><span class="value">{{ assignment.completed_sessions }}</span></li>
-            <li><span class="label">Adherencia</span><span class="value">
+            <li class="routine-adherence"><span class="label">Adherencia</span><span class="value">
                 {% if assignment.adherence_percentage is not None %}
                     {{ assignment.adherence_percentage }}%
                 {% else %}
@@ -34,29 +39,40 @@
         </ul>
     </div>
 
+    {% if assigned_plan %}
+    <section class="card-section routine-approved-plan" aria-labelledby="assignment-approved-plan">
+        <h2 id="assignment-approved-plan">Rutina personalizada asignada</h2>
+        <p>Plantilla de referencia: {{ assigned_plan.content.context.routine_name }}</p>
+        <p>Aprobada por {{ assigned_plan.approved_by.full_name|default:assigned_plan.approved_by.username }} el {{ assigned_plan.approved_at|date:"d/m/Y H:i" }}.</p>
+        {% include "routines/personalized_plan_sessions.html" with sessions=assigned_plan.content.sessions only %}
+    </section>
+    {% endif %}
+
     {% if assignment.initial_evaluation %}
     <div class="card-section">
-        <h3>EVALUACIÓN INICIAL</h3>
+        <h3 id="assignment-initial-evaluation">Evaluación inicial</h3>
         <ul class="data-list">
             <li><span class="label">Fecha</span><span class="value">{{ assignment.initial_evaluation.conducted_at|date:"d/m/Y" }}</span></li>
             <li><span class="label">Entrenador</span><span class="value">{{ assignment.initial_evaluation.trainer.username }}</span></li>
         </ul>
         {% if assignment.initial_evaluation.results.all %}
-        <table class="exercise-table">
-            <thead>
-                <tr><th>Prueba</th><th>Valor</th><th>Unidad</th><th>Nota</th></tr>
-            </thead>
-            <tbody>
-                {% for result in assignment.initial_evaluation.results.all %}
-                <tr>
-                    <td>{{ result.test_name }}</td>
-                    <td>{{ result.value }}</td>
-                    <td>{{ result.unit }}</td>
-                    <td>{{ result.notes|default:"—" }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="assignment-table-scroll" role="region" aria-labelledby="assignment-initial-evaluation" tabindex="0">
+        <table class="exercise-table" aria-labelledby="assignment-initial-evaluation">
+                    <thead>
+                        <tr><th scope="col">Prueba</th><th scope="col">Valor</th><th scope="col">Unidad</th><th scope="col">Nota</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for result in assignment.initial_evaluation.results.all %}
+                        <tr>
+                            <td>{{ result.test_name }}</td>
+                            <td>{{ result.value }}</td>
+                            <td>{{ result.unit }}</td>
+                            <td>{{ result.notes|default:"—" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+    </div>
         {% else %}
         <p class="note">Sin resultados registrados.</p>
         {% endif %}
@@ -66,34 +82,36 @@
     </div>
     {% else %}
     <div class="card-section">
-        <h3>EVALUACIÓN INICIAL</h3>
+        <h3>Evaluación inicial</h3>
         <p class="note">No se ha vinculado una evaluación inicial a esta asignación.</p>
     </div>
     {% endif %}
 
     {% if assignment.final_evaluation %}
     <div class="card-section">
-        <h3>EVALUACIÓN FINAL</h3>
+        <h3 id="assignment-final-evaluation">Evaluación final</h3>
         <ul class="data-list">
             <li><span class="label">Fecha</span><span class="value">{{ assignment.final_evaluation.conducted_at|date:"d/m/Y" }}</span></li>
             <li><span class="label">Entrenador</span><span class="value">{{ assignment.final_evaluation.trainer.username }}</span></li>
         </ul>
         {% if assignment.final_evaluation.results.all %}
-        <table class="exercise-table">
-            <thead>
-                <tr><th>Prueba</th><th>Valor</th><th>Unidad</th><th>Nota</th></tr>
-            </thead>
-            <tbody>
-                {% for result in assignment.final_evaluation.results.all %}
-                <tr>
-                    <td>{{ result.test_name }}</td>
-                    <td>{{ result.value }}</td>
-                    <td>{{ result.unit }}</td>
-                    <td>{{ result.notes|default:"—" }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="assignment-table-scroll" role="region" aria-labelledby="assignment-final-evaluation" tabindex="0">
+        <table class="exercise-table" aria-labelledby="assignment-final-evaluation">
+                    <thead>
+                        <tr><th scope="col">Prueba</th><th scope="col">Valor</th><th scope="col">Unidad</th><th scope="col">Nota</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for result in assignment.final_evaluation.results.all %}
+                        <tr>
+                            <td>{{ result.test_name }}</td>
+                            <td>{{ result.value }}</td>
+                            <td>{{ result.unit }}</td>
+                            <td>{{ result.notes|default:"—" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+    </div>
         {% else %}
         <p class="note">Sin resultados registrados.</p>
         {% endif %}
@@ -103,20 +121,20 @@
     </div>
     {% else %}
     <div class="card-section">
-        <h3>EVALUACIÓN FINAL</h3>
+        <h3>Evaluación final</h3>
         <p class="note">Evaluación final pendiente</p>
     </div>
     {% endif %}
 
     {% if assignment.observations %}
     <div class="card-section">
-        <h3>OBSERVACIONES</h3>
+        <h3>Observaciones</h3>
         <p>{{ assignment.observations|linebreaks }}</p>
     </div>
     {% endif %}
 
     <div class="actions">
-        {% if user.is_entrenador %}
+        {% if user.is_entrenador and not hide_assignment_edit %}
         <a class="btn" href="{% url 'routines:assignment_update' assignment.pk %}">Editar asignación</a>
         {% endif %}
         {% if user.is_entrenador %}
@@ -125,5 +143,6 @@
         <a class="btn btn-secondary" href="{% url 'profiles:detail' %}">Volver a mi perfil</a>
         {% endif %}
     </div>
+</div>
 </div>
 {% endblock %}

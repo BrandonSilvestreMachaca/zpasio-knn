@@ -1,0 +1,9 @@
+<div class="client-pilot-metric">
+    <dt><span>{{ label }}</span><span class="client-pilot-icon-tile">{% include "profiles/pilot_icon.html" with icon=icon only %}</span></dt>
+    {% if value is not None and value != "" %}
+    <dd class="client-pilot-metric-value">{{ value }} <small>{{ unit }}</small>{% if indicator %}<span class="client-pilot-indicator" aria-hidden="true"></span>{% endif %}</dd>
+    {% else %}
+    <dd class="client-pilot-metric-empty">No registrado</dd>
+    {% endif %}
+    <dd class="client-pilot-metric-hint">{{ hint }}</dd>
+</div>

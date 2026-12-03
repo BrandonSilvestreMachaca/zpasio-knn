@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Rendimiento del modelo — Zpasio{% endblock %}
+
+{% block content %}
+
+<style>
+    .model-performance .performance-scorecard {
+        max-width: none;
+        container-type: inline-size;
+    }
+
+    .performance-hero {
+        padding: clamp(1rem, 3vw, 2rem);
+        border-top: 4px solid var(--color-accent);
+    }
+
+    .performance-hero h2 { font-size: clamp(1.5rem, 4vw, 2.3rem); }
+
+    .performance-grid {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+        margin-block: 1.25rem;
+    }
+
+    .performance-metrics {
+        gap: var(--space-4);
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    }
+
+    @container (width < 51rem) {
+        .performance-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @container (width < 20rem) {
+        .performance-metrics { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .performance-metrics > div,
+    .performance-settings > div {
+        padding: 1rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        background: var(--color-surface-muted);
+    }
+
+    .performance-metrics > div {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .performance-metrics dt { font-weight: 600; }
+    .performance-metrics dd {
+        margin: auto 0 0;
+        padding-top: 0.25rem;
+        font-size: clamp(1.55rem, 4vw, 2.2rem);
+        font-weight: 800;
+        color: var(--color-accent-hover);
+    }
+
+    .performance-bar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(2rem, 1fr) auto;
+        align-items: center;
+        gap: 0.5rem;
+        margin-block: 0.6rem;
+        font-size: var(--text-sm);
+    }
+
+    .performance-bar meter { width: 100%; height: 0.8rem; appearance: none; background: var(--color-border); border-radius: 1rem; }
+    .performance-bar meter::-webkit-meter-bar { background: var(--color-border); border: 0; }
+    .performance-bar meter::-webkit-meter-optimum-value { background: #596273; }
+    .performance-bar meter::-moz-meter-bar { background: #596273; }
+    .performance-hero meter::-webkit-meter-optimum-value,
+    .performance-adaptive::-webkit-meter-optimum-value { background: var(--color-accent-hover); }
+    .performance-hero meter::-moz-meter-bar,
+    .performance-adaptive::-moz-meter-bar { background: var(--color-accent-hover); }
+
+    .performance-caveat {
+        padding-inline-start: 0.8rem;
+        border-inline-start: 3px solid var(--color-border);
+        font-size: var(--text-sm);
+    }
+
+    .model-performance summary { cursor: pointer; font-weight: 600; }
+</style>
+
+
+<div class="model-performance">
+    <h1>Rendimiento del modelo</h1>
+    {% if perms.recommendations.view_exerciseequivalenceversion or perms.recommendations.propose_exercise_equivalence or perms.recommendations.authorize_exercise_equivalence or perms.recommendations.revoke_exercise_equivalence %}
+    <div class="actions">
+        <a class="btn btn-secondary" href="{% url 'recommendations:equivalence_list' %}">Equivalencias de Full Body</a>
+    </div>
+    {% endif %}
+
+    <section class="card-section performance-scorecard performance-hero" aria-labelledby="adaptive-title">
+        <header>
+            <h2 id="adaptive-title">KNN V2 — Modelo adaptativo</h2>
+            <p>Resultados experimentales · {{ experimental.dataset }} · {{ experimental.samples }} perfiles sintéticos</p>
+        </header>
+        <dl class="performance-grid performance-metrics">
+            <div><dt>Exactitud</dt><dd>{{ experimental.adaptive.accuracy|floatformat:2 }} %</dd></div>
+            <div><dt>F1 macro</dt><dd>{{ experimental.adaptive.f1_macro|floatformat:2 }} %</dd></div>
+            <div><dt>Precisión reportada</dt><dd>{{ experimental.adaptive.precision|floatformat:2 }} %</dd></div>
+            <div><dt>Recall reportado</dt><dd>{{ experimental.adaptive.recall|floatformat:2 }} %</dd></div>
+        </dl>
+
+        <div class="performance-grid performance-settings">
+            <div>
+                <h3>Selección adaptativa de K</h3>
+                <p>V2 elige entre 5, 10, 15 y 20 vecinos para cada perfil según la distribución de sus distancias.</p>
+                <p>Mejor K fijo registrado en el experimento: <strong>{{ experimental.best_k }}</strong>.</p>
+            </div>
+            <div>
+                <h3>Distribución de K adaptativo registrada</h3>
+                {% for row in experimental.k_distribution %}
+                <div class="performance-bar">
+                    <span>K={{ row.k }}</span>
+                    <meter min="0" max="100" value="{{ row.percentage|floatformat:'1u' }}" aria-label="Porcentaje de perfiles con K={{ row.k }}"></meter>
+                    <strong>{{ row.percentage|floatformat:1 }} %</strong>
+                </div>
+                {% endfor %}
+                <p class="note">K=15 · sin dato explícito en la fuente.</p>
+            </div>
+        </div>
+
+        <p class="performance-caveat"><strong>Protocolo pendiente de confirmación.</strong> El resumen no permite confirmar la separación del conjunto de prueba ni su correspondencia con la versión adaptativa actual. Fecha de evaluación sin confirmar.</p>
+        <details>
+            <summary>Detalle del experimento V2 y procedencia</summary>
+    <div style="overflow-x: auto;">
+        <table class="exercise-table">
+            <caption>Métricas registradas en el experimento V2</caption>
+            <thead><tr><th scope="col">Métrica</th><th scope="col">Fijo</th><th scope="col">Adaptativo</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">Accuracy</th><td>{{ experimental.fixed.accuracy|floatformat:2 }} %</td><td>{{ experimental.adaptive.accuracy|floatformat:2 }} %</td></tr>
+                <tr><th scope="row">F1 macro</th><td>{{ experimental.fixed.f1_macro|floatformat:2 }} %</td><td>{{ experimental.adaptive.f1_macro|floatformat:2 }} %</td></tr>
+                <tr><th scope="row">Precision registrada¹</th><td>—</td><td>{{ experimental.adaptive.precision|floatformat:2 }} %</td></tr>
+                <tr><th scope="row">Recall registrado¹</th><td>—</td><td>{{ experimental.adaptive.recall|floatformat:2 }} %</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="note">¹ La fuente no especifica el tipo de promedio de precision y recall.</p>
+
+            <p>Pendientes: métricas por clase, matriz de confusión y distribución de categorías predichas en V2.</p>
+            <p class="note">Fuente: <code>{{ experimental.source }}</code>.</p>
+        </details>
+    </section>
+
+    <section class="card-section" aria-labelledby="evolution-title">
+        <h2 id="evolution-title">Evolución del modelo</h2>
+        <p class="performance-caveat">Estos resultados proceden de protocolos diferentes y todavía no constituyen una comparación experimental controlada. La comparación directa V1/V2 queda pendiente de una evaluación con los mismos perfiles de prueba, etiquetas y reglas de cálculo.</p>
+        <div class="performance-grid performance-comparison">
+            <div>
+                <h3>Exactitud</h3>
+                <div class="performance-bar">
+                    <span>KNN V1 fijo</span>
+                    <meter min="0" max="100" value="{{ fixed.metrics.accuracy|floatformat:'2u' }}" aria-label="Exactitud, KNN V1 fijo"></meter>
+                    <strong>{{ fixed.metrics.accuracy|floatformat:2 }} %</strong>
+                </div>
+                <div class="performance-bar">
+                    <span>KNN V2 adaptativo</span>
+                    <meter class="performance-adaptive" min="0" max="100" value="{{ experimental.adaptive.accuracy|floatformat:'2u' }}" aria-label="Exactitud, KNN V2 adaptativo"></meter>
+                    <strong>{{ experimental.adaptive.accuracy|floatformat:2 }} %</strong>
+                </div>
+            </div>
+            <div>
+                <h3>F1 macro</h3>
+                <div class="performance-bar">
+                    <span>KNN V1 fijo</span>
+                    <meter min="0" max="100" value="{{ fixed.metrics.f1_macro|floatformat:'2u' }}" aria-label="F1 macro, KNN V1 fijo"></meter>
+                    <strong>{{ fixed.metrics.f1_macro|floatformat:2 }} %</strong>
+                </div>
+                <div class="performance-bar">
+                    <span>KNN V2 adaptativo</span>
+                    <meter class="performance-adaptive" min="0" max="100" value="{{ experimental.adaptive.f1_macro|floatformat:'2u' }}" aria-label="F1 macro, KNN V2 adaptativo"></meter>
+                    <strong>{{ experimental.adaptive.f1_macro|floatformat:2 }} %</strong>
+                </div>
+            </div>
+        </div>
+        <p class="note">Los datos de ambas evaluaciones son sintéticos y no demuestran eficacia con usuarios reales.</p>
+    </section>
+
+    <section class="card-section performance-scorecard">
+        <h2>KNN V1 fijo — Referencia histórica</h2>
+        <p>Evaluación histórica · {{ fixed.dataset }} · {{ fixed.samples }} perfiles sintéticos.</p>
+        <p>Validación cruzada estratificada de {{ fixed.folds }} particiones · K={{ fixed.k }} · voto uniforme.</p>
+        <p>Fecha de evaluación sin confirmar.</p>
+        <dl class="performance-grid performance-metrics">
+            <div><dt>Accuracy</dt><dd>{{ fixed.metrics.accuracy|floatformat:2 }} %</dd></div>
+            <div><dt>Precision macro</dt><dd>{{ fixed.metrics.precision_macro|floatformat:2 }} %</dd></div>
+            <div><dt>Recall macro</dt><dd>{{ fixed.metrics.recall_macro|floatformat:2 }} %</dd></div>
+            <div><dt>F1 macro</dt><dd>{{ fixed.metrics.f1_macro|floatformat:2 }} %</dd></div>
+        </dl>
+        <p class="note">Las métricas globales son medias entre particiones. La tabla por clase usa los conteos acumulados de las cinco matrices.</p>
+        <div style="overflow-x: auto;">
+            <table class="exercise-table">
+                <caption>Métricas por clase y distribución de predicciones</caption>
+                <thead>
+                    <tr><th scope="col">Clase</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">F1</th><th scope="col">Casos reales</th><th scope="col">Predicciones</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in classes %}
+                    <tr><th scope="row">{{ row.label }}</th><td>{{ row.precision|floatformat:2 }} %</td><td>{{ row.recall|floatformat:2 }} %</td><td>{{ row.f1|floatformat:2 }} %</td><td>{{ row.support }}</td><td>{{ row.predicted }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <canvas id="prediction-distribution" role="img" aria-label="Predicciones por clase. Los conteos están en la tabla anterior."></canvas>
+        {{ classes|json_script:"prediction-data" }}
+
+        <h3>Matriz de confusión</h3>
+        <p>Filas: clases reales. Columnas: clases predichas.</p>
+        <div style="overflow-x: auto;">
+            <table class="exercise-table" aria-label="Matriz de confusión acumulada">
+                <thead><tr><th scope="col">Clase real</th>{% for label in fixed.labels %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+                <tbody>
+                    {% for label, counts in matrix_rows %}
+                    <tr><th scope="row">{{ label }}</th>{% for count in counts %}<td>{{ count }}</td>{% endfor %}</tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="note">Fuentes: {% for source in fixed.sources %}<code>{{ source }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/chart.umd.min.js' %}"></script>
+<script>
+    if (typeof Chart !== "undefined") {
+        const classes = JSON.parse(document.getElementById("prediction-data").textContent);
+        new Chart(document.getElementById("prediction-distribution"), {
+            type: "bar",
+            data: {
+                labels: classes.map(row => row.label),
+                datasets: [{
+                    label: "Predicciones",
+                    data: classes.map(row => row.predicted),
+                    backgroundColor: "#347b93"
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    }
+</script>
+{% endblock %}

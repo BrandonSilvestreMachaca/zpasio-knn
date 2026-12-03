@@ -3,33 +3,40 @@
 {% block title %}{{ exercise.name }} — Zpasio{% endblock %}
 
 {% block content %}
-<h2 class="page-title">{{ exercise.name }}</h2>
+<div class="exercise-visual-page">
+<header class="assignment-list-heading">
+    <span class="exercise-heading-icon">{% include "profiles/pilot_icon.html" with icon="strength" only %}</span>
+    <h1 class="page-title">{{ exercise.name }}</h1>
+</header>
 
-<div class="card-stack">
+<div class="card-stack exercise-detail-grid">
     <div class="card-section">
-        <h3>Detalle del ejercicio</h3>
+        <h2>Detalle del ejercicio</h2>
         <ul class="data-list">
             <li><span class="label">Nombre</span><span class="value">{{ exercise.name }}</span></li>
             <li><span class="label">Grupo muscular</span><span class="value">{{ exercise.get_muscle_group_display }}</span></li>
             <li><span class="label">Dificultad</span><span class="value">{{ exercise.get_difficulty_display }}</span></li>
-            <li><span class="label">Estado</span><span class="value">{{ exercise.is_active|yesno:"Activo,Inactivo" }}</span></li>
+            <li><span class="label">Estado</span><span class="value"><span class="status-badge {% if exercise.is_active %}status-active{% else %}status-inactive{% endif %}">{{ exercise.is_active|yesno:"Activo,Inactivo" }}</span></span></li>
             <li><span class="label">Creado</span><span class="value">{{ exercise.created_at|date:"d/m/Y H:i" }}</span></li>
         </ul>
     </div>
 
-    {% if exercise.description %}
     <div class="card-section">
-        <h3>Descripción</h3>
-        <p>{{ exercise.description|linebreaksbr }}</p>
+        <h2>Descripción</h2>
+        {% if exercise.description %}
+            <p>{{ exercise.description|linebreaksbr }}</p>
+        {% else %}
+            <p class="muted">Este ejercicio no tiene una descripción registrada.</p>
+        {% endif %}
     </div>
-    {% endif %}
 </div>
 
 <div class="actions">
     <a class="btn btn-secondary" href="{% url 'exercises:list' %}">Volver al listado</a>
     {% if user.is_entrenador %}
         <a class="btn" href="{% url 'exercises:update' exercise.pk %}">Editar</a>
-        <a class="btn btn-secondary" href="{% url 'exercises:delete' exercise.pk %}">Eliminar</a>
+        <a class="btn btn-secondary exercise-danger-link" href="{% url 'exercises:delete' exercise.pk %}">Desactivar</a>
     {% endif %}
+</div>
 </div>
 {% endblock %}

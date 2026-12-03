@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} — Zpasio{% endblock %}
+
+{% block content %}
+<div class="tracking-workflow-page tracking-workflow-editor tracking-renewal-page">
+<header class="tracking-workflow-heading">
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">Continuación del seguimiento previo (ID: {{ tracking.pk }})</p>
+</header>
+
+<div class="card">
+    <section class="tracking-renewal-context" aria-labelledby="previous-period-title">
+        <h2 id="previous-period-title">Información del periodo anterior</h2>
+        <ul class="data-list">
+            <li><span class="label">Rutina</span><span class="value">{{ tracking.assignment.routine.name }}</span></li>
+            <li><span class="label">Periodo anterior</span><span class="value">{{ tracking.start_date|date:"d/m/Y" }} – {{ tracking.expected_evaluation_date|date:"d/m/Y" }}</span></li>
+            <li><span class="label">Decisión</span><span class="value"><strong>{{ tracking.decision.get_decision_display }}</strong></span></li>
+            <li><span class="label">Motivo</span><span class="value">{{ tracking.decision.reason|truncatewords:30 }}</span></li>
+        </ul>
+    </section>
+    
+    <p class="alert tracking-renewal-notice">Se creará una nueva asignación con la misma rutina y un nuevo periodo de seguimiento de 30 días a partir de hoy.</p>
+    
+    <form method="post" class="form">
+        {% csrf_token %}
+        <div class="actions">
+            <button type="submit" class="btn">Confirmar e iniciar nuevo periodo</button>
+            <a href="{% url 'tracking:detail' tracking.pk %}" class="btn btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+</div>
+{% endblock %}

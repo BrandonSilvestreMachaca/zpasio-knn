@@ -1,0 +1,73 @@
+{% extends "routines/assignment_form.html" %}
+
+{% block assignment_review %}
+{% with snapshot=plan.content.context %}
+<section class="card-section">
+    <h2>{{ snapshot.routine_name }}</h2>
+    <ul class="data-list">
+        <li><span class="label">Cliente</span><span class="value">{{ plan.client.full_name|default:plan.client.username }}</span></li>
+        <li><span class="label">Entrenador</span><span class="value">{{ plan.trainer.full_name|default:plan.trainer.username }}</span></li>
+        <li><span class="label">Estado</span><span class="value">{{ plan.get_status_display }}</span></li>
+        <li><span class="label">Categoría KNN</span><span class="value">{{ snapshot.category }}</span></li>
+        <li><span class="label">Creada</span><span class="value">{{ plan.created_at|date:"d/m/Y H:i" }}</span></li>
+        <li><span class="label">Disponibilidad</span><span class="value">{{ snapshot.available_days }} días por semana · {{ snapshot.available_minutes }} min por sesión</span></li>
+        <li><span class="label">Experiencia</span><span class="value">{{ snapshot.experience_level|lower|capfirst }}</span></li>
+        <li><span class="label">Objetivo</span><span class="value">{{ snapshot.goal }}</span></li>
+        <li><span class="label">Plantilla</span><span class="value">{{ snapshot.base_days }} días por semana · {{ snapshot.base_minutes }} min estimados por sesión</span></li>
+    </ul>
+    {% if plan.assignment_id %}
+    <div class="actions">
+        <a class="btn" href="{% url 'routines:assignment_detail' plan.assignment_id %}">Ver asignación</a>
+    </div>
+    {% endif %}
+</section>
+{% endwith %}
+
+{% if approval_issues %}
+<section class="alert alert-warning" aria-labelledby="approval-issues-title">
+    <h2 id="approval-issues-title">La aprobación está bloqueada</h2>
+    <ul>
+        {% for issue in approval_issues %}<li>{{ issue }}</li>{% endfor %}
+    </ul>
+    <a class="btn btn-secondary" href="{% url 'profiles:client_detail' plan.client.username %}">Volver al perfil del cliente</a>
+</section>
+{% endif %}
+
+<section class="card-section">
+    <h2>Sesiones propuestas</h2>
+    {% include "routines/personalized_plan_sessions.html" with sessions=plan.content.sessions only %}
+</section>
+
+{% if plan.content.exclusions %}
+<section class="card-section">
+    <h2>Ejercicios excluidos</h2>
+    <ul>
+        {% for item in plan.content.exclusions %}
+        <li>{{ item.block_name }} · {{ item.name }} · {{ item.reason }}</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+{% if plan.content.substitutions %}
+<section class="card-section">
+    <h2>Sustituciones seleccionadas</h2>
+    <ul>
+        {% for item in plan.content.substitutions %}
+        <li>
+            <strong>{{ item.original.name }} → {{ item.substitute.name }}</strong>
+            · {{ item.variant }} · Regla {{ item.rule_id }} (v{{ item.rule_version }})
+            <p>{{ item.exclusion_reason }}. Motivo de la elección: {{ item.reason }}</p>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+{% if plan.content.warnings %}
+<section class="card-section">
+    <h2>Advertencias de la propuesta</h2>
+    <ul>
+        {% for warning in plan.content.warnings %}<li>{{ warning }}</li>{% endfor %}
+    </ul>
+</section>
+{% endif %}
+{% endblock %}

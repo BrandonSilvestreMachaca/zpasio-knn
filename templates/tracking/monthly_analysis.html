@@ -1,0 +1,417 @@
+{% extends "base.html" %}
+{% load static %}
+{% load tracking_tags %}
+
+{% block title %}Análisis mensual de evolución — Zpasio{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/chart.umd.min.js' %}"></script>
+<script>
+// Configuración común de Chart.js
+const trackingTheme = getComputedStyle(document.documentElement);
+const trackingColor = (token) => trackingTheme.getPropertyValue(token).trim();
+const chartDefaults = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+        legend: { position: "bottom", labels: { color: trackingColor("--color-text-muted"), usePointStyle: true } },
+        tooltip: {
+            backgroundColor: trackingColor("--color-sidebar"),
+            titleColor: trackingColor("--color-text-on-dark"),
+            bodyColor: trackingColor("--color-text-on-dark"),
+            borderColor: trackingColor("--color-sidebar-border"),
+            borderWidth: 1,
+            padding: 10,
+            callbacks: {
+                label: function(context) {
+                    return context.dataset.label + ': ' + context.raw + ' ' + context.dataset.unit;
+                }
+            }
+        }
+    },
+    scales: {
+        x: {
+            grid: { display: false },
+            ticks: { color: trackingColor("--color-text-muted"), font: { size: 10 } }
+        },
+        y: {
+            grid: { color: trackingColor("--color-border") },
+            ticks: { color: trackingColor("--color-text-muted"), font: { size: 10 } },
+            beginAtZero: false
+        }
+    },
+    interaction: {
+        intersect: false,
+        mode: 'index'
+    }
+};
+
+// Inicializar gráficos mensuales
+{% for chart in charts_data %}
+{% if chart.has_data %}
+const ctx{{ forloop.counter }} = document.getElementById('{{ chart.id|escapejs }}');
+if (ctx{{ forloop.counter }}) {
+    const labels{{ forloop.counter }} = JSON.parse(document.getElementById('chart-labels-{{ forloop.counter }}').textContent);
+    const values{{ forloop.counter }} = JSON.parse(document.getElementById('chart-values-{{ forloop.counter }}').textContent);
+    new Chart(ctx{{ forloop.counter }}, {
+        type: 'line',
+        data: {
+            labels: labels{{ forloop.counter }},
+            datasets: [{
+                label: '{{ chart.indicator|escapejs }} ({{ chart.unit|escapejs }})',
+                data: values{{ forloop.counter }},
+                borderColor: trackingColor("--color-accent"),
+                backgroundColor: 'rgba(225, 29, 46, 0.1)',
+                fill: true,
+                tension: 0.3,
+                pointBackgroundColor: trackingColor("--color-accent"),
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                unit: '{{ chart.unit|escapejs }}',
+            }]
+        },
+        options: chartDefaults
+    });
+}
+{% endif %}
+{% endfor %}
+
+// Inicializar gráficos de tendencia
+{% for trend in trend_data %}
+const ctxTrend{{ forloop.counter }} = document.getElementById('trend-{{ forloop.counter }}');
+if (ctxTrend{{ forloop.counter }}) {
+    const monthlyData{{ forloop.counter }} = JSON.parse(document.getElementById('trend-monthly-{{ forloop.counter }}').textContent);
+    const labels = monthlyData{{ forloop.counter }}.map(d => d.month);
+    const values = monthlyData{{ forloop.counter }}.map(d => d.value);
+    const hasData = values.some(v => v !== null);
+    
+    if (hasData) {
+        new Chart(ctxTrend{{ forloop.counter }}, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: '{{ trend.indicator|escapejs }} ({{ trend.unit|escapejs }})',
+                    data: values,
+                    borderColor: trackingColor("--color-info"),
+                    backgroundColor: 'rgba(29, 78, 216, 0.1)',
+                    fill: true,
+                    tension: 0.2,
+                    pointBackgroundColor: trackingColor("--color-info"),
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    unit: '{{ trend.unit|escapejs }}',
+                    spanGaps: true,
+                }]
+            },
+            options: {
+                ...chartDefaults,
+                plugins: {
+                    ...chartDefaults.plugins,
+                    tooltip: {
+                        ...chartDefaults.plugins.tooltip,
+                        callbacks: {
+                            label: function(context) {
+                                if (context.raw === null) return 'Sin datos';
+                                return context.dataset.label + ': ' + context.raw + ' ' + context.dataset.unit;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    } else {
+        ctxTrend{{ forloop.counter }}.parentElement.innerHTML = '<p style="text-align: center; color: var(--color-text-muted); padding: 2rem;">Sin datos suficientes para tendencia</p>';
+    }
+}
+{% endfor %}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="tracking-overview-page tracking-monthly-analysis">
+<header class="assignment-list-heading">
+    <span class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="chart" only %}</span>
+    <h1 class="page-title">Análisis mensual de evolución</h1>
+    <p class="page-subtitle">Evolución de indicadores clave con comparación entre periodos</p>
+</header>
+
+<!-- Filtros -->
+<div class="card-section tracking-filter-card">
+    <form method="get" class="tracking-filters">
+        <div>
+            <label for="id_user">Usuario</label>
+            <select name="user" id="id_user" class="form-control">
+                <option value="">-- Seleccionar usuario --</option>
+                {% for u in users %}
+                <option value="{{ u.pk }}" {% if selected_user_id == u.pk %}selected{% endif %}>
+                    {{ u.full_name|default:u.username }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div>
+            <label for="id_year">Año</label>
+            <select name="year" id="id_year" class="form-control">
+                {% for y in available_years %}
+                <option value="{{ y }}" {% if selected_year == y|add:0 %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div>
+            <label for="id_month">Mes</label>
+            <select name="month" id="id_month" class="form-control">
+                {% for m in available_months %}
+                <option value="{{ m }}" {% if selected_month == m|add:0 %}selected{% endif %}>
+                    {{ m|add:0 }} - {{ m|add:0|date:"F" }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div>
+            <label for="id_tracking">Seguimiento/Rutina</label>
+            <select name="tracking" id="id_tracking" class="form-control">
+                <option value="">-- Auto (más relevante) --</option>
+                {% for t in trackings %}
+                <option value="{{ t.pk }}" {% if selected_tracking_id == t.pk %}selected{% endif %}>
+                    {{ t.assignment.routine.name }} ({{ t.start_date|date:"d/m/Y" }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div style="display: flex; align-items: center; gap: var(--space-2);">
+            <label style="display: flex; align-items: center; gap: var(--space-2); cursor; pointer; font-size: var(--text-sm);">
+                <input type="checkbox" name="compare" value="1" {% if compare_previous %}checked{% endif %} style="width: 18px; height: 18px; accent-color: var(--color-accent);">
+                Comparar con mes anterior
+            </label>
+        </div>
+        
+        <div class="actions tracking-filter-actions">
+            <button type="submit" class="btn" style="padding: 0.7rem 1.5rem;">Aplicar</button>
+            <a href="{% url 'tracking:monthly_analysis' %}" class="btn btn-secondary">Limpiar</a>
+        </div>
+    </form>
+</div>
+
+{% if selected_user_id and charts_data %}
+<!-- Resumen del periodo -->
+<div class="card-section" style="margin-bottom: var(--space-6); background: var(--color-surface-muted); border-color: var(--color-accent);">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3);">
+        <div>
+            <h3 style="margin: 0; color: var(--color-text);">{{ month_name }}</h3>
+<p style="margin: var(--space-1) 0 0; color: var(--color-text-muted); font-size: var(--text-sm);">
+                    Usuario: <strong>{{ users|get_user_name:selected_user_id }}</strong>
+                </p>
+        </div>
+        {% if compare_previous and comparison_data %}
+        <div style="display: flex; align-items: center; gap: var(--space-3);">
+            <span class="badge" style="background: var(--color-info-bg); color: var(--color-info); padding: 0.3rem 0.8rem; border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: var(--weight-medium);">
+                Modo comparación activado
+            </span>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 4 Gráficos en cuadrícula 2x2 -->
+<div class="charts-grid tracking-chart-grid">
+    {% for chart in charts_data %}
+    <section class="chart-card">
+        <div class="tracking-chart-heading">
+            <div>
+                <h4 style="margin: 0 0 var(--space-1); font-size: var(--text-md); font-weight: var(--weight-bold); color: var(--color-text);">{{ chart.indicator }}</h4>
+                <span class="unit-badge" style="font-size: var(--text-xs); color: var(--color-text-muted); background: var(--color-surface-muted); padding: 0.15rem 0.5rem; border-radius: var(--radius-full); text-transform: uppercase;">{{ chart.unit }}</span>
+            </div>
+            {% if chart.has_data %}
+            <div style="text-align: right; font-size: var(--text-xs);">
+                <div style="color: var(--color-text-muted);">{{ chart.count }} mediciones</div>
+                <div style="color: {% if chart.total_diff > 0 %}var(--color-accent){% elif chart.total_diff < 0 %}var(--color-info){% else %}var(--color-text-muted){% endif %}; font-weight: var(--weight-medium);">
+                    {% if chart.total_diff > 0 %}+{% endif %}{{ chart.total_diff }} {{ chart.unit }}
+                    {% if chart.pct_change is not None %} ({% if chart.pct_change > 0 %}+{% endif %}{{ chart.pct_change }}%){% endif %}
+                </div>
+            </div>
+            {% else %}
+            <span class="badge" style="background: var(--color-surface-muted); color: var(--color-text-muted); padding: 0.2rem 0.6rem; border-radius: var(--radius-full); font-size: var(--text-xs);">Sin datos</span>
+            {% endif %}
+        </div>
+        
+        <div class="tracking-chart-frame">
+            <canvas id="{{ chart.id }}" role="img" aria-label="{{ chart.indicator }} ({{ chart.unit }})"></canvas>
+        </div>
+        
+        {% if chart.has_data %}
+        {% with labels_id="chart-labels-"|chart_data_id:forloop.counter values_id="chart-values-"|chart_data_id:forloop.counter %}
+        {{ chart.labels|json_script:labels_id }}
+        {{ chart.values|json_script:values_id }}
+        {% endwith %}
+        <div style="margin-top: var(--space-3); display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); font-size: var(--text-xs);">
+            <div>
+                <div style="color: var(--color-text-muted);">Primer registro</div>
+                <div style="color: var(--color-text); font-weight: var(--weight-medium);">{{ chart.first_date }}: {{ chart.first_value }} {{ chart.unit }}</div>
+            </div>
+            <div>
+                <div style="color: var(--color-text-muted);">Último registro</div>
+                <div style="color: var(--color-text); font-weight: var(--weight-medium);">{{ chart.last_date }}: {{ chart.last_value }} {{ chart.unit }}</div>
+            </div>
+            <div>
+                <div style="color: var(--color-text-muted);">Diferencia total</div>
+                <div style="color: {% if chart.total_diff > 0 %}var(--color-accent){% elif chart.total_diff < 0 %}var(--color-info){% else %}var(--color-text-muted){% endif %}; font-weight: var(--weight-medium);">
+                    {% if chart.total_diff > 0 %}+{% endif %}{{ chart.total_diff }} {{ chart.unit }}
+                </div>
+            </div>
+            <div>
+                <div style="color: var(--color-text-muted);">Variación %</div>
+                <div style="color: var(--color-text-muted); font-weight: var(--weight-medium);">
+                    {% if chart.pct_change is not None %}{% if chart.pct_change > 0 %}+{% endif %}{{ chart.pct_change }}%{% else %}—{% endif %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div style="margin-top: var(--space-3); text-align: center; padding: var(--space-4); background: var(--color-surface-muted); border: 1px dashed var(--color-border); border-radius: var(--radius);">
+            <p style="color: var(--color-text-muted); margin: 0;">No hay datos de <strong>{{ chart.indicator }}</strong> para este periodo.</p>
+            <p style="font-size: var(--text-xs); color: var(--color-text-muted); margin-top: var(--space-1);">Registra progreso con este indicador para ver la evolución.</p>
+        </div>
+        {% endif %}
+    </section>
+    {% endfor %}
+</div>
+
+<!-- Comparación con mes anterior -->
+{% if compare_previous and comparison_data %}
+<div class="card-section" style="margin-bottom: var(--space-6); border-color: var(--color-info);">
+    <h3 style="display: flex; align-items: center; gap: var(--space-2); color: var(--color-info); margin-top: 0;">
+        {% include "profiles/pilot_icon.html" with icon="chart" only %} Comparación: {{ month_name }} vs {{ comparison_data.0.previous_month_name|default:"Mes anterior" }}
+    </h3>
+    
+    {% if comparison_data.0.routine_changed %}
+    <div class="alert" style="background: var(--color-warning-bg); border-color: var(--color-warning-border); color: var(--color-warning); padding: var(--space-3); border-radius: var(--radius); margin-bottom: var(--space-4); font-size: var(--text-sm);">
+        ⚠ <strong>Cambio de rutina detectado:</strong> El usuario cambió de rutina entre periodos. Las comparaciones pueden no reflejar progreso directo de una misma rutina.
+    </div>
+    {% endif %}
+    
+    <div class="assignment-table-scroll" role="region" aria-label="Comparación mensual de indicadores" tabindex="0">
+    <table class="exercise-table" style="width: 100%;">
+        <thead>
+            <tr>
+                <th scope="col">Indicador</th>
+                <th scope="col">Mes anterior</th>
+                <th scope="col">Mes actual</th>
+                <th scope="col">Diferencia</th>
+                <th scope="col">Variación %</th>
+                <th scope="col">Mediciones (ant/act)</th>
+                <th scope="col">Estado</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for comp in comparison_data %}
+            <tr>
+                <td><strong>{{ comp.indicator }}</strong></td>
+                <td>{{ comp.previous_value|floatformat:1 }} {{ comp.unit }}</td>
+                <td>{{ comp.current_value|floatformat:1 }} {{ comp.unit }}</td>
+                <td>
+                    {% if comp.diff is not None %}
+                    <span style="color: {% if comp.diff > 0 %}var(--color-accent){% elif comp.diff < 0 %}var(--color-info){% else %}var(--color-text-muted){% endif %}; font-weight: var(--weight-medium);">
+                        {% if comp.diff > 0 %}+{% endif %}{{ comp.diff|floatformat:1 }} {{ comp.unit }}
+                    </span>
+                    {% else %}
+                    <span style="color: var(--color-text-muted);">—</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if comp.pct_change is not None %}
+                    <span style="color: {% if comp.pct_change > 0 %}var(--color-accent){% elif comp.pct_change < 0 %}var(--color-info){% else %}var(--color-text-muted){% endif %}; font-weight: var(--weight-medium);">
+                        {% if comp.pct_change > 0 %}+{% endif %}{{ comp.pct_change }}%
+                    </span>
+                    {% else %}
+                    <span style="color: var(--color-text-muted);">—</span>
+                    {% endif %}
+                </td>
+                <td style="font-size: var(--text-xs); color: var(--color-text-muted);">{{ comp.previous_count }} / {{ comp.current_count }}</td>
+                <td>
+                    {% if comp.insufficient %}
+                    <span class="badge" style="background: var(--color-warning-bg); color: var(--color-warning); padding: 0.2rem 0.6rem; border-radius: var(--radius-full); font-size: var(--text-xs);">Datos insuficientes</span>
+                    {% else %}
+                    <span class="badge" style="background: var(--color-success-bg); color: var(--color-success); padding: 0.2rem 0.6rem; border-radius: var(--radius-full); font-size: var(--text-xs);">Comparable</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    
+    <p class="note" style="margin-top: var(--space-3); font-size: var(--text-xs);">
+        <strong>Nota:</strong> Los valores representan el último registro de cada mes. 
+        La variación porcentual se calcula sobre el valor del mes anterior. 
+        Un incremento no necesariamente indica mejora — depende del indicador y objetivo del usuario.
+        Valores faltantes ≠ valor cero.
+    </p>
+</div>
+{% endif %}
+
+<!-- Tendencia multi-mes -->
+{% if trend_data %}
+<div class="card-section" style="margin-bottom: var(--space-6); border-color: var(--color-accent);">
+    <h3 style="margin-top: 0; color: var(--color-accent);">Tendencia de 6 meses</h3>
+    <div class="tracking-chart-grid">
+        {% for trend in trend_data %}
+        <div class="trend-chart-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3);">
+                <h4 style="margin: 0; font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-text);">{{ trend.indicator }}</h4>
+                <span class="unit-badge" style="font-size: var(--text-xs); color: var(--color-text-muted); background: var(--color-surface-muted); padding: 0.15rem 0.5rem; border-radius: var(--radius-full); text-transform: uppercase;">{{ trend.unit }}</span>
+            </div>
+            <div class="tracking-chart-frame tracking-chart-frame-compact">
+                <canvas id="trend-{{ forloop.counter }}" role="img" aria-label="Tendencia de {{ trend.indicator }} ({{ trend.unit }})"></canvas>
+            </div>
+            {% with trend_id="trend-monthly-"|chart_data_id:forloop.counter %}
+            {{ trend.monthly_values|json_script:trend_id }}
+            {% endwith %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Indicadores disponibles para selección manual -->
+{% if available_indicators %}
+<div class="card-section" style="border-color: var(--color-border);">
+    <h3 style="margin-top: 0;">Indicadores disponibles en el historial</h3>
+    <p style="font-size: var(--text-xs); color: var(--color-text-muted); margin-bottom: var(--space-3);">
+        Los siguientes indicadores tienen datos registrados. Los 4 gráficos principales priorizan: Peso sentadilla, Peso press banca, Sentadillas máximas y Plancha.
+    </p>
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-2);">
+        {% for ind in available_indicators %}
+        <span class="indicator-tag" style="background: var(--color-surface-muted); border: 1px solid var(--color-border); border-radius: var(--radius-full); padding: 0.3rem 0.8rem; font-size: var(--text-xs); color: var(--color-text); display: inline-flex; align-items: center; gap: var(--space-1);">
+            {{ ind.name }} <span style="color: var(--color-text-muted);">({{ ind.unit }})</span>
+            <span style="background: var(--color-accent); color: white; border-radius: var(--radius-full); padding: 0.1rem 0.4rem; font-size: 10px;">{{ ind.count }}</span>
+        </span>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<!-- Estado vacío -->
+<div class="card-section tracking-overview-empty">
+    <span class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="chart" only %}</span>
+    <h3 style="color: var(--color-text); margin-bottom: var(--space-2);">Selecciona un usuario para comenzar</h3>
+    <p style="color: var(--color-text-muted); max-width: 400px; margin: 0 auto;">
+        Elige un usuario, año y mes para ver la evolución de sus indicadores clave en 4 gráficos simultáneos, 
+        con opción de comparar con el mes anterior y ver tendencias de 6 meses.
+    </p>
+</div>
+{% endif %}
+
+<div class="actions" style="margin-top: var(--space-6); justify-content: flex-start;">
+    <a class="btn btn-secondary" href="{% url 'tracking:dashboard' %}">Volver al dashboard</a>
+</div>
+</div>
+{% endblock %}

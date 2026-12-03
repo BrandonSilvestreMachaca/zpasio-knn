@@ -3,11 +3,12 @@
 {% block title %}Iniciar sesión — Zpasio{% endblock %}
 
 {% block content %}
-<div class="auth-page">
+<div class="auth-page login-page">
     <div class="auth-card">
         <header class="auth-card-header">
-            <h1 class="page-title">Zpasio</h1>
-            <p class="page-subtitle">Inicia sesión para gestionar tu plan de entrenamiento.</p>
+            <p class="brand login-brand">Z<span class="brand-accent">PASIO</span></p>
+            <h1 class="page-title">Te damos la bienvenida</h1>
+            <p class="page-subtitle">Inicia sesión para acceder a tu espacio de entrenamiento.</p>
         </header>
 
         <form method="post" class="auth-form" novalidate>
@@ -27,10 +28,12 @@
                 {{ form.username.errors }}
             </div>
 
-            <div class="form-row password-field">
+            <div class="form-row">
                 {{ form.password.label_tag }}
-                {{ form.password }}
-                <button type="button" class="password-toggle" aria-label="Mostrar u ocultar contraseña">Mostrar</button>
+                <div class="password-field">
+                    {{ form.password }}
+                    <button type="button" class="password-toggle" aria-label="Mostrar u ocultar contraseña">Mostrar</button>
+                </div>
                 {{ form.password.errors }}
             </div>
 

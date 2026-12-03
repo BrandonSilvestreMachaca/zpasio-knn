@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} — Zpasio{% endblock %}
+
+{% block content %}
+<div class="tracking-workflow-page tracking-workflow-editor tracking-core-page">
+<header class="tracking-workflow-heading">
+    <span class="tracking-core-icon">{% include "profiles/pilot_icon.html" with icon="measure" only %}</span>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">Seguimiento: {{ tracking.assignment.routine.name }} → {{ tracking.user.full_name|default:tracking.user.username }}</p>
+</header>
+    <form method="post" class="form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="form-row">
+            {{ form.record_type.label_tag }}
+            {{ form.record_type }}
+            {% if form.record_type.help_text %}<div id="{{ form.record_type.auto_id }}_helptext" class="help-text">{{ form.record_type.help_text }}</div>{% endif %}
+            {{ form.record_type.errors }}
+        </div>
+
+        <fieldset class="tracking-measurement">
+            <legend>Medición</legend>
+            <div class="form-row">
+                {{ form.indicator.label_tag }}
+                {{ form.indicator }}
+                {% if form.indicator.help_text %}<div id="{{ form.indicator.auto_id }}_helptext" class="help-text">{{ form.indicator.help_text }}</div>{% endif %}
+                {{ form.indicator.errors }}
+            </div>
+            <div class="tracking-workflow-fields">
+                <div class="form-row">
+                    {{ form.value.label_tag }}
+                    {{ form.value }}
+                    {% if form.value.help_text %}<div id="{{ form.value.auto_id }}_helptext" class="help-text">{{ form.value.help_text }}</div>{% endif %}
+                    {{ form.value.errors }}
+                </div>
+                <div class="form-row">
+                    {{ form.unit.label_tag }}
+                    {{ form.unit }}
+                    {% if form.unit.help_text %}<div id="{{ form.unit.auto_id }}_helptext" class="help-text">{{ form.unit.help_text }}</div>{% endif %}
+                    {{ form.unit.errors }}
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="form-row">
+            {{ form.observations.label_tag }}
+            {{ form.observations }}
+            {% if form.observations.help_text %}<div id="{{ form.observations.auto_id }}_helptext" class="help-text">{{ form.observations.help_text }}</div>{% endif %}
+            {{ form.observations.errors }}
+        </div>
+
+        <div class="form-row">
+            {{ form.recorded_at.label_tag }}
+            {{ form.recorded_at }}
+            {% if form.recorded_at.help_text %}<div id="{{ form.recorded_at.auto_id }}_helptext" class="help-text">{{ form.recorded_at.help_text }}</div>{% endif %}
+            {{ form.recorded_at.errors }}
+        </div>
+
+        <div class="actions">
+            <button type="submit" class="btn">Guardar registro</button>
+            <a href="{% url 'tracking:detail' tracking.pk %}" class="btn btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

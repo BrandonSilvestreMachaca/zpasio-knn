@@ -3,8 +3,11 @@
 {% block title %}Rutinas — Zpasio{% endblock %}
 
 {% block content %}
-<h2 class="page-title">Rutinas</h2>
-<p class="page-subtitle">Rutinas de entrenamiento del gimnasio.</p>
+<div class="routine-visual-page">
+<header class="assignment-list-heading">
+    <h1 id="routine-list-title" class="page-title">Rutinas</h1>
+    <p class="page-subtitle">Rutinas de entrenamiento del gimnasio.</p>
+</header>
 
 {% if user.is_entrenador %}
 <div class="actions">
@@ -12,59 +15,80 @@
 </div>
 {% endif %}
 
-{% if routines %}
-<div class="card-section" style="max-width: 960px;">
-    <table class="exercise-table">
-        <thead>
-            <tr>
-                <th>Nombre</th>
-                <th>Objetivo</th>
-                <th>Nivel</th>
-                <th>Intensidad</th>
-                <th>Sesiones</th>
-                <th>Ejercicios</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for routine in routines %}
-            <tr>
-                <td>{{ routine.name }}</td>
-                <td>{{ routine.get_goal_display }}</td>
-                <td>{{ routine.get_level_display }}</td>
-                <td>{{ routine.get_intensity_display }}</td>
-                <td>{% if routine.sessions.count > 0 %}{{ routine.sessions.count }}{% else %}1{% endif %}</td>
-                <td>{{ routine.exercises.count }}</td>
-                <td>
-                    {% if routine.is_active %}
-                        <span class="status-badge status-active">Activa</span>
-                    {% else %}
-                        <span class="status-badge status-inactive">Inactiva</span>
-                    {% endif %}
-                </td>
-                {% if user.is_entrenador %}
-                <td class="exercise-actions">
-                    <a href="{% url 'routines:detail' routine.pk %}">Ver</a>
-                    <a href="{% url 'routines:update' routine.pk %}">Editar</a>
-                    <a class="danger-link" href="{% url 'routines:delete' routine.pk %}">Eliminar</a>
-                </td>
-                {% else %}
-                <td class="exercise-actions">
-                    <a href="{% url 'routines:detail' routine.pk %}">Ver</a>
-                </td>
-                {% endif %}
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
+<div class="card-section routine-catalog">
+    <form action="{% url 'routines:list' %}" method="get" class="routine-list-filters" role="search" aria-label="Buscar rutinas" novalidate>
+        {% for field in filter_form %}
+        <div class="routine-list-filter">
+            {{ field.label_tag }}
+            {{ field }}
+            {{ field.errors }}
+        </div>
+        {% endfor %}
+        <div class="actions">
+            <button type="submit" class="btn">Buscar</button>
+            {% if has_filters or filter_form.errors %}
+            <a href="{% url 'routines:list' %}" class="btn btn-secondary">Limpiar filtros</a>
+            {% endif %}
+        </div>
+    </form>
+{% if filter_form.errors %}
+    <p class="note">Corrige los filtros señalados para ver las rutinas.</p>
+{% elif routines %}
+    <p id="routine-scroll-hint" class="note routine-scroll-hint">Desplaza la tabla horizontalmente para ver las demás columnas.</p>
+    <div class="assignment-table-scroll" role="region" aria-labelledby="routine-list-title" aria-describedby="routine-scroll-hint" tabindex="0">
+        <table class="exercise-table" aria-labelledby="routine-list-title">
+                <thead>
+                    <tr>
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Objetivo</th>
+                        <th scope="col">Nivel</th>
+                        <th scope="col">Intensidad</th>
+                        <th scope="col">Sesiones</th>
+                        <th scope="col">Ejercicios</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for routine in routines %}
+                    <tr>
+                        <th scope="row">{{ routine.name }}</th>
+                        <td>{{ routine.get_goal_display }}</td>
+                        <td>{{ routine.get_level_display }}</td>
+                        <td>{{ routine.get_intensity_display }}</td>
+                        <td>{% if routine.sessions.count > 0 %}{{ routine.sessions.count }}{% else %}1{% endif %}</td>
+                        <td>{{ routine.exercises.count }}</td>
+                        <td>
+                            {% if routine.is_active %}
+                                <span class="status-badge status-active">Activa</span>
+                            {% else %}
+                                <span class="status-badge status-inactive">Inactiva</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="assignment-row-actions">
+                                <a href="{% url 'routines:detail' routine.pk %}">Ver</a>
+                                {% if user.is_entrenador %}
+                                <a href="{% url 'routines:update' routine.pk %}">Editar</a>
+                                <a class="danger-link" href="{% url 'routines:delete' routine.pk %}">Desactivar</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+    </div>
 {% if not user.is_entrenador %}
 <div class="actions">
     <a class="btn btn-secondary" href="{% url 'profiles:detail' %}">Volver</a>
 </div>
 {% endif %}
+{% elif has_filters %}
+<p class="note routine-empty">No se encontraron rutinas con los filtros actuales.</p>
 {% else %}
-<p class="note">Todavía no hay rutinas registradas.</p>
+<p class="note routine-empty">Todavía no hay rutinas registradas.</p>
 {% endif %}
+</div>
+</div>
 {% endblock %}

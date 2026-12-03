@@ -11,6 +11,60 @@ from apps.profiles.models import Profile
 from .models import Routine, RoutineExercise, UserRoutineAssignment
 
 
+class RoutineListFilterForm(forms.Form):
+    search = forms.CharField(
+        label=_("Buscar rutina"),
+        required=False,
+        widget=forms.TextInput(attrs={"type": "search"}),
+    )
+    goal = forms.ChoiceField(
+        label=_("Objetivo"),
+        choices=[("", _("Todos los objetivos")), *Profile.Goal.choices],
+        required=False,
+    )
+    level = forms.ChoiceField(
+        label=_("Nivel"),
+        choices=[("", _("Todos los niveles")), *Profile.ExperienceLevel.choices],
+        required=False,
+    )
+    status = forms.ChoiceField(
+        label=_("Estado"),
+        choices=[("", _("Todos los estados")), ("active", _("Activas")), ("inactive", _("Inactivas"))],
+        required=False,
+    )
+
+    def clean_search(self):
+        return " ".join(self.cleaned_data["search"].split())
+
+
+class AssignmentListFilterForm(forms.Form):
+    search = forms.CharField(
+        label=_("Buscar cliente o rutina"),
+        required=False,
+        widget=forms.TextInput(attrs={"type": "search"}),
+    )
+    status = forms.ChoiceField(
+        label=_("Estado"),
+        choices=[("", _("Todos los estados")), *UserRoutineAssignment.Status.choices],
+        required=False,
+    )
+    start_date = forms.DateField(
+        label=_("Fecha de inicio"),
+        required=False,
+        input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    end_date = forms.DateField(
+        label=_("Fecha de finalización"),
+        required=False,
+        input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+
+    def clean_search(self):
+        return " ".join(self.cleaned_data["search"].split())
+
+
 class RoutineForm(forms.ModelForm):
     """Datos generales de la rutina (solo entrenador)."""
 
@@ -143,10 +197,15 @@ class UserRoutineAssignmentForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop("user", None)
         self.trainer = kwargs.pop("trainer", None)
+        fixed_routine = kwargs.pop("fixed_routine", None)
         super().__init__(*args, **kwargs)
 
         # Filtrar rutinas activas
         self.fields["routine"].queryset = Routine.objects.filter(is_active=True)
+        if fixed_routine is not None:
+            self.fields["routine"].queryset = Routine.objects.filter(pk=fixed_routine.pk)
+            self.fields["routine"].disabled = True
+            self.initial["routine"] = fixed_routine.pk
 
         # Filtrar evaluaciones del usuario si se proporciona
         if self.user:

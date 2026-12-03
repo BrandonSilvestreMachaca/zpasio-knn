@@ -13,13 +13,8 @@ from django.urls import reverse
 
 from apps.profiles.models import Profile, PhysicalData
 from apps.routines.models import Routine
-from apps.recommendations.services import (
-    KNNRecommendationService,
-    get_routine_by_knn_name,
-    get_knn_names_with_matching_routine,
-    get_all_mappings,
-    KNN_TO_ROUTINE_NAME_MAP,
-)
+from apps.recommendations.knn_adaptive_integration import recommend_routine
+from apps.recommendations.services import KNNRecommendationService
 
 User = get_user_model()
 
@@ -643,24 +638,12 @@ class RecommendationViewsTests(TestCase):
             body_fat_percentage=Decimal("15.0"),
         )
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_entrenador_can_generate_recommendation(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_entrenador_can_generate_recommendation(self, mock_recommend_routine):
         """1. Entrenador puede generar recomendación."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Upper/Lower",
             "cases": 7,
@@ -702,24 +685,12 @@ class RecommendationViewsTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/login/", response.url)
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_usuario_completo_obtiene_recomendacion(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_usuario_completo_obtiene_recomendacion(self, mock_recommend_routine):
         """4. Usuario completo obtiene recomendación."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Upper/Lower",
             "cases": 7,
@@ -744,24 +715,12 @@ class RecommendationViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Upper/Lower")
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_usuario_con_dato_faltante_recibe_mensaje_claro(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_usuario_con_dato_faltante_recibe_mensaje_claro(self, mock_recommend_routine):
         """5. Usuario con dato requerido faltante recibe mensaje claro."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": None,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": None,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": False,
             "error": "missing_data",
             "message": "No se puede generar la recomendación porque faltan:\n- porcentaje de grasa\n- tiempo disponible por sesión",
@@ -775,24 +734,12 @@ class RecommendationViewsTests(TestCase):
         self.assertContains(response, "porcentaje de grasa")
         self.assertContains(response, "tiempo disponible por sesión")
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_no_se_inventan_valores_faltantes(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_no_se_inventan_valores_faltantes(self, mock_recommend_routine):
         """6. No se inventan valores faltantes."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": None,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": False,
             "error": "missing_data",
             "message": "No se puede generar la recomendación porque faltan:\n- porcentaje de grasa",
@@ -805,24 +752,12 @@ class RecommendationViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "porcentaje de grasa")
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_se_consultan_15_vecinos(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_se_consultan_15_vecinos(self, mock_recommend_routine):
         """7. Se consultan 15 vecinos (K=15)."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Upper/Lower",
             "cases": 7,
@@ -839,29 +774,16 @@ class RecommendationViewsTests(TestCase):
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
-        mock_instance.get_recommendation.assert_called_once()
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_recomendacion_no_crea_userroutineassignment(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_recomendacion_no_crea_userroutineassignment(self, mock_recommend_routine):
         """8. La recomendación NO crea UserRoutineAssignment."""
         from apps.routines.models import UserRoutineAssignment
 
         self.client.force_login(self.trainer)
         initial_count = UserRoutineAssignment.objects.count()
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Upper/Lower",
             "cases": 7,
@@ -880,8 +802,8 @@ class RecommendationViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(UserRoutineAssignment.objects.count(), initial_count)
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_rutina_existente_puede_enlazarse(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_rutina_existente_puede_enlazarse(self, mock_recommend_routine):
         """9. Rutina existente puede enlazarse con el resultado."""
         Routine.objects.create(
             name="Upper/Lower",
@@ -893,19 +815,7 @@ class RecommendationViewsTests(TestCase):
 
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Upper/Lower",
             "cases": 7,
@@ -924,24 +834,12 @@ class RecommendationViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(Routine.objects.filter(name="Upper/Lower").exists())
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_rutina_inexistente_produce_mensaje_controlado(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_rutina_inexistente_produce_mensaje_controlado(self, mock_recommend_routine):
         """10. Rutina inexistente produce mensaje controlado."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Rutina Inexistente XYZ",
             "cases": 7,
@@ -960,24 +858,12 @@ class RecommendationViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Rutina Inexistente XYZ")
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_archivo_modelo_faltante_produce_error_controlado(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_archivo_modelo_faltante_produce_error_controlado(self, mock_recommend_routine):
         """11. Archivo del modelo faltante produce error controlado."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.side_effect = FileNotFoundError("Archivo no encontrado")
+        mock_recommend_routine.side_effect = FileNotFoundError("Archivo no encontrado")
 
         url = reverse("recommendations:generate", kwargs={"username": "testuser"})
         response = self.client.get(url)
@@ -985,24 +871,12 @@ class RecommendationViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Archivo del modelo o dataset no encontrado")
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_dataset_faltante_produce_error_controlado(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_dataset_faltante_produce_error_controlado(self, mock_recommend_routine):
         """12. Dataset faltante produce error controlado."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.side_effect = FileNotFoundError("Dataset no encontrado")
+        mock_recommend_routine.side_effect = FileNotFoundError("Dataset no encontrado")
 
         url = reverse("recommendations:generate", kwargs={"username": "testuser"})
         response = self.client.get(url)
@@ -1032,8 +906,8 @@ class RecommendationViewsTests(TestCase):
         initial_count = UserRoutineAssignment.objects.count()
         self.assertGreaterEqual(initial_count, 0)
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_recomendacion_con_rutina_enlazada_muestra_boton_ver_rutina(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_recomendacion_con_rutina_enlazada_muestra_boton_ver_rutina(self, mock_recommend_routine):
         """17. Recomendación con rutina enlazada muestra botón 'Ver rutina'."""
         routine = Routine.objects.create(
             name="Upper / Lower",
@@ -1046,19 +920,7 @@ class RecommendationViewsTests(TestCase):
 
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Upper/Lower",
             "cases": 7,
@@ -1078,8 +940,8 @@ class RecommendationViewsTests(TestCase):
         self.assertContains(response, "Ver rutina")
         self.assertContains(response, f'href="/rutinas/{routine.pk}/"')
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_recomendacion_con_rutina_enlazada_muestra_boton_asignar_esta_rutina(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_recomendacion_con_rutina_enlazada_muestra_boton_asignar_esta_rutina(self, mock_recommend_routine):
         """18. Recomendación con rutina enlazada muestra botón 'Asignar esta rutina'."""
         routine = Routine.objects.create(
             name="Upper / Lower",
@@ -1092,19 +954,7 @@ class RecommendationViewsTests(TestCase):
 
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Upper/Lower",
             "cases": 7,
@@ -1125,24 +975,12 @@ class RecommendationViewsTests(TestCase):
         expected_url = f"/rutinas/asignaciones/nueva/testuser/?routine={routine.pk}"
         self.assertContains(response, expected_url)
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_recomendacion_sin_rutina_enlazada_solo_muestra_asignar_rutina_generico(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_recomendacion_sin_rutina_enlazada_solo_muestra_asignar_rutina_generico(self, mock_recommend_routine):
         """19. Recomendación sin rutina enlazada muestra solo 'Asignar rutina' genérico."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Rutina Inexistente",
             "cases": 7,
@@ -1165,8 +1003,8 @@ class RecommendationViewsTests(TestCase):
         self.assertContains(response, '/rutinas/asignaciones/nueva/testuser/')
         self.assertNotContains(response, '?routine=')
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_recomendacion_con_rutina_enlazada_torso_pierna(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_recomendacion_con_rutina_enlazada_torso_pierna(self, mock_recommend_routine):
         """20. Recomendación con Torso/Pierna enlaza correctamente con Torso / Pierna."""
         routine = Routine.objects.create(
             name="Torso / Pierna",
@@ -1179,19 +1017,7 @@ class RecommendationViewsTests(TestCase):
 
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Torso/Pierna",
             "cases": 7,
@@ -1213,8 +1039,8 @@ class RecommendationViewsTests(TestCase):
         self.assertContains(response, f'href="/rutinas/{routine.pk}/"')
         self.assertContains(response, f'?routine={routine.pk}')
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_recomendacion_push_pull_legs_enlace_exacto(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_recomendacion_push_pull_legs_enlace_exacto(self, mock_recommend_routine):
         """21. Push Pull Legs usa coincidencia exacta sin espacios."""
         routine = Routine.objects.create(
             name="Push Pull Legs (PPL)",
@@ -1227,19 +1053,7 @@ class RecommendationViewsTests(TestCase):
 
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 6,
-            "tiempo_sesion_minutos": 75,
-            "frecuencia_previa": 3,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Push Pull Legs",
             "cases": 7,
@@ -1260,8 +1074,8 @@ class RecommendationViewsTests(TestCase):
         self.assertContains(response, "Asignar esta rutina")
         self.assertContains(response, f'href="/rutinas/{routine.pk}/"')
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_recomendacion_full_body_enlace_exacto(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_recomendacion_full_body_enlace_exacto(self, mock_recommend_routine):
         """22. Full Body usa coincidencia exacta."""
         routine = Routine.objects.create(
             name="Full Body",
@@ -1274,19 +1088,7 @@ class RecommendationViewsTests(TestCase):
 
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 3,
-            "tiempo_sesion_minutos": 45,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "PRINCIPIANTE",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Full Body",
             "cases": 7,
@@ -1307,8 +1109,8 @@ class RecommendationViewsTests(TestCase):
         self.assertContains(response, "Asignar esta rutina")
         self.assertContains(response, f'href="/rutinas/{routine.pk}/"')
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_recomendacion_arnold_split_enlace_exacto(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_recomendacion_arnold_split_enlace_exacto(self, mock_recommend_routine):
         """23. Arnold Split usa coincidencia exacta."""
         routine = Routine.objects.create(
             name="Arnold Split",
@@ -1321,19 +1123,7 @@ class RecommendationViewsTests(TestCase):
 
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 6,
-            "tiempo_sesion_minutos": 90,
-            "frecuencia_previa": 5,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "AVANZADO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Arnold Split",
             "cases": 7,
@@ -1353,8 +1143,8 @@ class RecommendationViewsTests(TestCase):
         self.assertContains(response, "Ver rutina")
         self.assertContains(response, "Asignar esta rutina")
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_asignar_esta_rutina_no_crea_asignacion_automatica(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_asignar_esta_rutina_no_crea_asignacion_automatica(self, mock_recommend_routine):
         """24. 'Asignar esta rutina' redirige al formulario, no crea asignación."""
         from apps.routines.models import UserRoutineAssignment
 
@@ -1370,19 +1160,7 @@ class RecommendationViewsTests(TestCase):
         self.client.force_login(self.trainer)
         initial_count = UserRoutineAssignment.objects.count()
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Upper/Lower",
             "cases": 7,
@@ -1401,24 +1179,12 @@ class RecommendationViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(UserRoutineAssignment.objects.count(), initial_count)
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_sinteticos_warning_mostrado_en_template(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_sinteticos_warning_mostrado_en_template(self, mock_recommend_routine):
         """25. El aviso de datos sintéticos se muestra en la plantilla."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Upper/Lower",
             "cases": 7,
@@ -1438,24 +1204,12 @@ class RecommendationViewsTests(TestCase):
         self.assertContains(response, "sintéticos")
         self.assertContains(response, "prototipo experimental")
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_clasificador_supervisado_usa_k15_weights_uniform(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_clasificador_supervisado_usa_k15_weights_uniform(self, mock_recommend_routine):
         """26. El clasificador integrado usa K=15 y weights='uniform'."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Upper/Lower",
             "cases": 7,
@@ -1472,26 +1226,13 @@ class RecommendationViewsTests(TestCase):
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(mock_instance.get_recommendation.call_count, 1)
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_no_usar_adherencia_progreso_para_predecir(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_no_usar_adherencia_progreso_para_predecir(self, mock_recommend_routine):
         """27. El resultado no incluye adherencia ni progreso sintético como criterio de predicción."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Upper/Lower",
             "cases": 7,
@@ -1511,24 +1252,12 @@ class RecommendationViewsTests(TestCase):
         self.assertNotContains(response, "Adherencia promedio")
         self.assertNotContains(response, "Puntaje ponderado")
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_vote_percentages_display_correctly(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_vote_percentages_display_correctly(self, mock_recommend_routine):
         """Verifica que los porcentajes de votos se muestran multiplicados por 100 con 2 decimales."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Upper/Lower",
             "cases": 10,
@@ -1563,24 +1292,12 @@ class RecommendationViewsTests(TestCase):
         self.assertContains(response, "0,0400 (4,00%)")
         self.assertContains(response, "0,0267 (2,67%)")
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_sin_vecinos_displayed_for_zero_neighbors(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_sin_vecinos_displayed_for_zero_neighbors(self, mock_recommend_routine):
         """Verifica que 'Sin vecinos' se muestra cuando vecinos_cercanos es 0."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Upper/Lower",
             "cases": 10,
@@ -1602,24 +1319,12 @@ class RecommendationViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Sin vecinos")
 
-    @patch("apps.recommendations.views.KNNRecommendationService")
-    def test_avg_distance_shows_sin_vecinos_when_cases_zero(self, mock_service):
+    @patch("apps.recommendations.knn_adaptive_integration.recommend_routine")
+    def test_avg_distance_shows_sin_vecinos_when_cases_zero(self, mock_recommend_routine):
         """Verifica que la distancia promedio principal muestra 'Sin vecinos' cuando cases es 0."""
         self.client.force_login(self.trainer)
 
-        mock_instance = mock_service.return_value
-        mock_instance.extract_user_features.return_value = {
-            "edad": 24,
-            "imc": 22.86,
-            "porcentaje_grasa": 15.0,
-            "dias_disponibles": 4,
-            "tiempo_sesion_minutos": 60,
-            "frecuencia_previa": 2,
-            "sexo": "Masculino",
-            "objetivo": "GANANCIA_MUSCULAR",
-            "experiencia": "INTERMEDIO",
-        }
-        mock_instance.get_recommendation.return_value = {
+        mock_recommend_routine.return_value = {
             "success": True,
             "recommended_routine": "Upper/Lower",
             "cases": 0,

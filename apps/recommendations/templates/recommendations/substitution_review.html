@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Revisar sustituciones de Full Body — Zpasio{% endblock %}
+
+{% block content %}
+<div class="card-stack">
+    <header>
+        <h1 class="page-title">Revisar sustituciones de Full Body</h1>
+        <p>Cliente: {{ client.full_name|default:client.username }}</p>
+    </header>
+    {% if preview.warnings %}
+    <section class="alert alert-warning">
+        <h2>Advertencias de la propuesta original</h2>
+        <ul>
+            {% for warning in preview.warnings %}<li>{{ warning }}</li>{% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+    {% if not form.can_submit %}
+    <p class="alert alert-warning">La revisión permanece bloqueada mientras falten alternativas autorizadas para los puestos excluidos o la propuesta no cumpla los requisitos del piloto.</p>
+    {% endif %}
+    <form method="post" class="card-stack">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for block in form.blocks %}
+        <section class="card-section">
+            <h2>{{ block.name }}</h2>
+            <ol>
+                {% for slot in block.slots %}
+                <li value="{{ slot.row.order }}">
+                    <h3>{{ slot.row.exercise.name }}</h3>
+                    <p>
+                        Puesto {{ slot.row.order }} · {{ slot.row.exercise.get_muscle_group_display }}
+                        · {{ slot.function|default:"Función pendiente de clasificar" }}
+                        · {{ slot.row.exercise.get_difficulty_display }}
+                    </p>
+                    <p>
+                        {{ slot.row.sets }} series × {% if slot.row.repetitions is not None %}{{ slot.row.repetitions }} repeticiones{% else %}{{ slot.row.duration_seconds }} segundos{% endif %}
+                        · Descanso {{ slot.row.rest_seconds }} s
+                    </p>
+                    {% if slot.exclusion %}
+                    <p><strong>Excluido:</strong> {{ slot.exclusion }}.</p>
+                    {% if slot.options %}
+                    <ul>
+                        {% for rule, exercise in slot.options %}
+                        <li>
+                            <strong>{{ exercise.name }} · {{ rule.variant }}</strong>
+                            · {{ rule.preserved_function }} · Regla {{ rule.rule_id }} (v{{ rule.version }})
+                            <p>{{ rule.technical_reason }}</p>
+                            {% if rule.required_equipment %}<p>Equipamiento: {{ rule.required_equipment|join:", " }}.</p>{% endif %}
+                            {% if rule.conditions %}<p>Condiciones: {{ rule.conditions|join:", " }}.</p>{% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% for field in slot.fields %}
+                    <div class="form-row">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {{ field.errors }}
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <p>Sin alternativa autorizada</p>
+                    {% endif %}
+                    {% else %}
+                    <p>Se conserva el ejercicio original.</p>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
+        {% endfor %}
+        <div class="actions">
+            {% if form.can_submit %}
+            <button type="submit" class="btn">Guardar borrador para revisión</button>
+            {% endif %}
+            <a class="btn btn-secondary" href="{% url 'profiles:client_detail' client.username %}">Volver al perfil del cliente</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

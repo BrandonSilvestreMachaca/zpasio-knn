@@ -3,8 +3,25 @@
 {% block title %}Clientes — Zpasio{% endblock %}
 
 {% block content %}
-<h1 class="page-title">Clientes</h1>
+<div class="profile-visual-page">
+<header class="assignment-list-heading">
+    <h1 class="page-title">Clientes</h1>
+</header>
 
+<div class="card-section profile-directory">
+    <form action="{% url 'profiles:client_list' %}" method="get" class="client-directory-search" role="search" aria-label="Buscar clientes">
+        <div class="client-directory-search-field">
+            <label for="client-search">Buscar clientes</label>
+            <input type="search" id="client-search" name="search" value="{{ search_query }}" placeholder="Nombre, usuario o correo">
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn">Buscar</button>
+            <a href="{% url 'profiles:client_register' %}" class="btn btn-primary">+ Registrar cliente</a>
+            {% if search_query %}
+            <a href="{% url 'profiles:client_list' %}" class="btn btn-secondary">Limpiar filtros</a>
+            {% endif %}
+        </div>
+    </form>
 {% if clients %}
     <ul class="client-list">
         {% for client in clients %}
@@ -16,7 +33,11 @@
             </li>
         {% endfor %}
     </ul>
+{% elif search_query %}
+    <p class="note">No se encontraron clientes que coincidan con «{{ search_query }}».</p>
 {% else %}
     <p class="note">No hay clientes registrados.</p>
 {% endif %}
+</div>
+</div>
 {% endblock %}

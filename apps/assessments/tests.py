@@ -1,8 +1,11 @@
 """Pruebas del módulo de evaluaciones físicas de Zpasio."""
 
+from datetime import datetime
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import EvaluationResult, PhysicalEvaluation
 
@@ -29,6 +32,85 @@ def results_payload(*rows):
         data[f"results-{i}-unit"] = unit
         data[f"results-{i}-notes"] = notes
     return data
+
+
+class EvaluationListFiltersTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.trainer = User.objects.create(username="coach", role="ENTRENADOR")
+        cls.owner = User.objects.create(
+            username="am_rivera", first_name="Ana María", last_name="Rivera Soto",
+            email="ana.fuerza@example.com", role="USUARIO",
+        )
+        cls.other = User.objects.create(username="bruno", role="USUARIO")
+        cls.initial = PhysicalEvaluation.objects.create(user=cls.owner, trainer=cls.trainer)
+        cls.final = PhysicalEvaluation.objects.create(
+            user=cls.owner, trainer=cls.trainer, evaluation_type="FINAL",
+        )
+        cls.foreign = PhysicalEvaluation.objects.create(user=cls.other, trainer=cls.trainer)
+        for evaluation, conducted_at in (
+            (cls.initial, datetime(2026, 10, 1, 0, 0)),
+            (cls.final, datetime(2026, 10, 31, 23, 59)),
+            (cls.foreign, datetime(2026, 10, 31, 12, 0)),
+        ):
+            PhysicalEvaluation.objects.filter(pk=evaluation.pk).update(
+                conducted_at=timezone.make_aware(conducted_at),
+            )
+
+    def setUp(self):
+        self.url = reverse("assessments:list")
+        self.client.force_login(self.owner)
+
+    def test_partial_search_matches_own_client_fields_and_keeps_links(self):
+        for query in ("aNa", "rivER", "Ana María   Rivera Soto", "M_RIV", "FUERZA@EXAMPLE"):
+            with self.subTest(query=query):
+                response = self.client.get(self.url, {"search": query})
+                self.assertEqual(list(response.context["evaluations"]), [self.final, self.initial])
+                self.assertContains(response, f'value="{query}"')
+                self.assertContains(response, reverse("assessments:detail", args=[self.final.pk]))
+                self.assertNotContains(response, self.owner.email)
+
+    def test_inclusive_dates_and_type_combine_with_search(self):
+        for filters, expected in (
+            ({"evaluation_type": "FINAL"}, [self.final]),
+            ({"date_from": "2026-10-31"}, [self.final]),
+            ({"date_to": "2026-10-01"}, [self.initial]),
+            ({"date_from": "2026-10-01", "date_to": "2026-10-31"}, [self.final, self.initial]),
+            ({"date_from": "2026-10-31", "date_to": "2026-10-31", "search": "rivera",
+              "evaluation_type": "FINAL"}, [self.final]),
+        ):
+            with self.subTest(filters=filters):
+                response = self.client.get(self.url, filters)
+                self.assertEqual(list(response.context["evaluations"]), expected)
+
+    def test_invalid_filters_and_empty_states(self):
+        for filters, field in (
+            ({"date_from": "2026-02-31"}, "date_from"),
+            ({"date_to": "texto"}, "date_to"),
+            ({"evaluation_type": "OTRO"}, "evaluation_type"),
+            ({"date_from": "2026-10-31", "date_to": "2026-10-01"}, "date_to"),
+        ):
+            with self.subTest(filters=filters):
+                response = self.client.get(self.url, filters)
+                self.assertIn(field, response.context["filter_form"].errors)
+                self.assertContains(response, "Corrige los filtros señalados")
+        self.assertContains(
+            self.client.get(self.url, {"search": "inexistente"}),
+            "No se encontraron evaluaciones con los filtros actuales.",
+        )
+        response = self.client.get(self.url, {"search": "   "})
+        self.assertEqual(list(response.context["evaluations"]), [self.final, self.initial])
+        self.assertNotContains(response, "Limpiar filtros")
+
+    def test_search_does_not_expand_visibility(self):
+        response = self.client.get(self.url, {"search": "bruno"})
+        self.assertEqual(list(response.context["evaluations"]), [])
+        self.assertEqual(self.client.get(reverse("assessments:detail", args=[self.foreign.pk])).status_code, 403)
+        self.client.force_login(self.trainer)
+        self.assertContains(self.client.get(self.url), "Todavía no tenés evaluaciones registradas.")
+        self.assertEqual(list(self.client.get(self.url, {"search": "rivera"}).context["evaluations"]), [])
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url, {"search": "rivera"}).status_code, 302)
 
 
 class EvaluationCreationTests(TestCase):

@@ -1,0 +1,5 @@
+Modelo,Accuracy,Precision_macro,Recall_macro,F1_macro,Balanced_Accuracy,Train_Examples,Test_Examples,Validation_Method
+KNN_original_K15_euclidean,0.40454545454545454,0.5250072107284858,0.3437678178024831,0.35221232149110715,0.3437678178024831,280,220,5-fold StratifiedCV + Independent Test (scaler fit solo en train)
+KNN_candidato_K15_manhattan,0.4090909090909091,0.4105484660267269,0.35848061744065596,0.3717054348621169,0.35848061744065596,280,220,5-fold StratifiedCV + Independent Test (scaler fit solo en train)
+KNN_adaptativo_K10/20,0.40454545454545454,0.4490596773867786,0.3405113727549933,0.35228255786766427,0.3405113727549933,280,220,5-fold StratifiedCV + Independent Test (scaler fit solo en train)
+DummyClassifier_most_frequent,0.30454545454545456,0.06090909090909091,0.2,0.09337979094076655,0.2,280,220,5-fold StratifiedCV + Independent Test (scaler fit solo en train)

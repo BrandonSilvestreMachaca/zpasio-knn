@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Listado de seguimientos — Zpasio{% endblock %}
+
+{% block content %}
+<div class="tracking-overview-page tracking-list-page">
+<header class="assignment-list-heading">
+    <span class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="list" only %}</span>
+    <h1 class="page-title">Seguimientos de entrenamiento</h1>
+    <p class="page-subtitle">Listado completo de periodos de seguimiento de tus clientes</p>
+</header>
+
+<!-- Filtros y búsqueda -->
+<div class="card-section tracking-filter-card">
+    <form method="get" class="tracking-filters">
+        <div>
+            <label for="search" class="form-label">Buscar</label>
+            <input type="text" id="search" name="search" class="form-input" placeholder="Cliente, rutina..." value="{{ search_query }}">
+        </div>
+        
+        <div>
+            <label for="status" class="form-label">Estado</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Todos los estados</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if value == current_status %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div>
+            <label for="user" class="form-label">Cliente</label>
+            <select id="user" name="user" class="form-select">
+                <option value="">Todos los clientes</option>
+                {% for u in users %}
+                <option value="{{ u.pk }}" {% if u.pk == current_user|add:0 %}selected{% endif %}>
+                    {{ u.full_name|default:u.username }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div>
+            <label for="routine" class="form-label">Rutina</label>
+            <select id="routine" name="routine" class="form-select">
+                <option value="">Todas las rutinas</option>
+                {% for r in routines %}
+                <option value="{{ r.pk }}" {% if r.pk == current_routine|add:0 %}selected{% endif %}>
+                    {{ r.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div>
+            <label for="date_from" class="form-label">Desde</label>
+            <input type="date" id="date_from" name="date_from" class="form-input" value="{{ date_from }}">
+        </div>
+        
+        <div>
+            <label for="date_to" class="form-label">Hasta</label>
+            <input type="date" id="date_to" name="date_to" class="form-input" value="{{ date_to }}">
+        </div>
+        
+        <div class="actions tracking-filter-actions">
+            <button type="submit" class="btn" style="width: auto;">Filtrar</button>
+            {% if current_status or search_query or current_user or current_routine or date_from or date_to %}
+            <a href="{% url 'tracking:list' %}" class="btn btn-secondary" style="width: auto;">Limpiar</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Tabla de seguimientos -->
+<div class="card-section">
+    {% if trackings %}
+    <p id="tracking-list-scroll-hint" class="note tracking-scroll-hint">Desplaza la tabla horizontalmente para ver todas las columnas.</p>
+    <div class="assignment-table-scroll" role="region" aria-label="Resultados de seguimiento" aria-describedby="tracking-list-scroll-hint" tabindex="0">
+    <table class="exercise-table">
+        <thead>
+            <tr><th scope="col">Cliente</th><th scope="col">Rutina</th><th scope="col">Entrenador</th><th scope="col">Inicio</th><th scope="col">Fecha prevista</th><th scope="col">Días transc.</th><th scope="col">Estado</th><th scope="col">Adherencia</th><th scope="col">Acción</th></tr>
+        </thead>
+        <tbody>
+            {% for t in trackings %}
+            <tr>
+                <td>{{ t.user.full_name|default:t.user.username }}</td>
+                <td>{{ t.assignment.routine.name }}</td>
+                <td>{{ t.trainer.full_name|default:t.trainer.username }}</td>
+                <td>{{ t.start_date|date:"d/m/Y" }}</td>
+                <td>{{ t.expected_evaluation_date|date:"d/m/Y" }}{% if t.is_overdue %} <span style="color: var(--color-danger);">⚠ vencido</span>{% endif %}</td>
+                <td>{{ t.days_elapsed }} / {{ t.planned_duration_days }}</td>
+                <td>
+                    <span class="status-badge
+                        {% if t.status == 'EN_SEGUIMIENTO' %}status-active{% endif %}
+                        {% if t.status == 'EVALUACION_PENDIENTE' %}status-warning{% endif %}
+                        {% if t.status == 'RUTINA_MANTENIDA' %}tracking-status-maintained{% endif %}
+                        {% if t.status == 'RUTINA_AJUSTADA' %}tracking-status-adjusted{% endif %}
+                        {% if t.status == 'REQUIERE_REVISION' %}tracking-status-review{% endif %}
+                        {% if t.status in 'EVALUADO RUTINA_MANTENIDA RUTINA_AJUSTADA REQUIERE_REVISION' %}status-inactive{% endif %}">
+                        {{ t.get_status_display }}
+                    </span>
+                </td>
+                <td>
+                    {% if t.adherence_percentage is not None %}
+                    <span style="font-weight: var(--weight-medium); color: {% if t.adherence_percentage >= 80 %}var(--color-success){% elif t.adherence_percentage >= 60 %}var(--color-warning){% else %}var(--color-danger){% endif %};">
+                        {{ t.adherence_percentage }}%
+                    </span>
+                    {% else %}
+                    —
+                    {% endif %}
+                </td>
+                <td class="exercise-actions">
+                    <a href="{% url 'tracking:detail' t.pk %}" class="btn" style="padding: 0.4rem 0.8rem; font-size: var(--text-sm);">Ver</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    
+    <!-- Paginación -->
+    {% if page_obj.has_other_pages %}
+    <nav class="actions tracking-list-pagination" aria-label="Paginación de seguimientos">
+        {% if page_obj.has_previous %}
+        <a href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Anterior</a>
+        {% endif %}
+        
+        <span class="tracking-page-number" aria-current="page">
+            Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+        </span>
+        
+        {% if page_obj.has_next %}
+        <a href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.next_page_number }}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Siguiente</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <p class="note tracking-overview-empty">No se encontraron seguimientos con los filtros actuales.</p>
+    {% endif %}
+</div>
+</div>
+{% endblock %}

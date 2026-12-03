@@ -3,43 +3,50 @@
 {% block title %}Evaluación {{ evaluation.get_evaluation_type_display }} — Zpasio{% endblock %}
 
 {% block content %}
-<h2 class="page-title">Evaluación {{ evaluation.get_evaluation_type_display }}</h2>
+<div class="assessment-visual-page">
+<header class="assignment-list-heading">
+    <span class="assessment-heading-icon">{% include "profiles/pilot_icon.html" with icon="pulse" only %}</span>
+    <h1 id="assessment-page-title" class="page-title">Evaluación {{ evaluation.get_evaluation_type_display }}</h1>
+</header>
 
-<div class="card-stack">
+<div class="card-stack assessment-detail-stack">
     <div class="card-section">
-        <h3>Datos de la evaluación</h3>
+        <h2>Datos de la evaluación</h2>
         <ul class="data-list">
             <li><span class="label">Usuario</span><span class="value">{{ evaluation.user.full_name|default:evaluation.user.username }}</span></li>
             <li><span class="label">Entrenador</span><span class="value">{{ evaluation.trainer.full_name|default:evaluation.trainer.username }}</span></li>
             <li><span class="label">Fecha</span><span class="value">{{ evaluation.conducted_at|date:"d/m/Y H:i" }}</span></li>
-            <li><span class="label">Tipo</span><span class="value">{{ evaluation.get_evaluation_type_display }}</span></li>
+            <li><span class="label">Tipo</span><span class="value"><span class="status-badge assessment-type{% if evaluation.evaluation_type == 'SEGUIMIENTO' %} assessment-type-followup{% elif evaluation.evaluation_type == 'FINAL' %} assessment-type-final{% endif %}">{{ evaluation.get_evaluation_type_display }}</span></span></li>
         </ul>
     </div>
 
     <div class="card-section">
-        <h3>Resultados</h3>
-        <table class="exercise-table">
-            <thead>
-                <tr><th>Prueba</th><th>Resultado</th><th>Unidad</th><th>Observación</th></tr>
-            </thead>
-            <tbody>
-                {% for result in evaluation.results.all %}
-                <tr>
-                    <td>{{ result.test_name }}</td>
-                    <td>{{ result.value }}</td>
-                    <td>{{ result.unit }}</td>
-                    <td>{{ result.notes|default:"—" }}</td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="4">Esta evaluación no registra resultados.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <h2 id="assessment-results-title">Resultados</h2>
+        <p id="assessment-results-scroll" class="note assessment-scroll-hint">Desplaza la tabla horizontalmente para ver todas las columnas.</p>
+        <div class="assignment-table-scroll" role="region" aria-labelledby="assessment-results-title" aria-describedby="assessment-results-scroll" tabindex="0">
+        <table class="exercise-table" aria-labelledby="assessment-results-title">
+                    <thead>
+                        <tr><th scope="col">Prueba</th><th scope="col">Resultado</th><th scope="col">Unidad</th><th scope="col">Observación</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for result in evaluation.results.all %}
+                        <tr>
+                            <th scope="row">{{ result.test_name }}</th>
+                            <td class="assessment-result-value">{{ result.value }}</td>
+                            <td>{{ result.unit }}</td>
+                            <td>{{ result.notes|default:"—" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td class="assessment-empty" colspan="4">Esta evaluación no registra resultados.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+    </div>
     </div>
 
     {% if evaluation.observations %}
     <div class="card-section">
-        <h3>Observaciones</h3>
+        <h2>Observaciones</h2>
         <p>{{ evaluation.observations|linebreaksbr }}</p>
     </div>
     {% endif %}
@@ -51,5 +58,6 @@
     {% else %}
         <a class="btn btn-secondary" href="{% url 'assessments:list' %}">Volver a mis evaluaciones</a>
     {% endif %}
+</div>
 </div>
 {% endblock %}

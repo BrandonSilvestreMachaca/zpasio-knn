@@ -7,12 +7,13 @@ Política de permisos:
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.permissions import entrenador_required
 
-from .forms import ExerciseForm
+from .forms import ExerciseForm, ExerciseListFilterForm
 from .models import Exercise
 
 
@@ -23,10 +24,37 @@ def exercise_list_view(request):
         exercises = Exercise.objects.all()
     else:
         exercises = Exercise.objects.filter(is_active=True)
+
+    filter_form = ExerciseListFilterForm(request.GET)
+    has_filters = False
+    if filter_form.is_valid():
+        filters = filter_form.cleaned_data
+        has_filters = any(filters.values())
+        search = filters["search"]
+        if search:
+            folded_search = search.casefold()
+            matching_groups = [
+                value for value, label in Exercise.MuscleGroup.choices
+                if folded_search in str(label).casefold()
+            ]
+            exercises = exercises.filter(
+                Q(name__icontains=search)
+                | Q(description__icontains=search)
+                | Q(muscle_group__icontains=search)
+                | Q(muscle_group__in=matching_groups)
+            )
+        exercises = exercises.filter(**{
+            field: filters[field] for field in ("muscle_group", "difficulty") if filters[field]
+        })
+        if filters["status"]:
+            exercises = exercises.filter(is_active=filters["status"] == "active")
+    else:
+        exercises = exercises.none()
+
     return render(
         request,
         "exercises/exercise_list.html",
-        {"exercises": exercises},
+        {"exercises": exercises, "filter_form": filter_form, "has_filters": has_filters},
     )
 
 

@@ -1,24 +1,31 @@
 {% extends "base.html" %}
 
-{% block title %}Eliminar ejercicio — Zpasio{% endblock %}
+{% block title %}Desactivar ejercicio — Zpasio{% endblock %}
 
 {% block content %}
-<h2 class="page-title">Eliminar ejercicio</h2>
+<div class="exercise-visual-page exercise-narrow">
+<header class="assignment-list-heading">
+    <span class="exercise-heading-icon">{% include "profiles/pilot_icon.html" with icon="strength" only %}</span>
+    <h1 class="page-title">Desactivar ejercicio</h1>
+</header>
 
 <div class="card-stack">
     <div class="card-section">
-        <p style="text-align: center;">
-            ¿Está seguro de que desea eliminar el ejercicio
-            <strong>«{{ exercise.name }}»</strong>?
-        </p>
-        <p class="note">El ejercicio se desactivará y dejará de mostrarse en el catálogo.</p>
+        <div class="alert alert-error">
+            <p>
+                ¿Está seguro de que desea desactivar el ejercicio
+                <strong>«{{ exercise.name }}»</strong>?
+            </p>
+            <p>El ejercicio quedará inactivo y dejará de aparecer en el listado de los clientes. Su registro se conservará.</p>
+        </div>
         <form method="post">
             {% csrf_token %}
             <div class="actions">
-                <button class="btn" type="submit" name="confirm" value="1">Confirmar</button>
+                <button class="btn exercise-danger-button" type="submit" name="confirm" value="1">Desactivar ejercicio</button>
                 <button class="btn btn-secondary" type="submit" name="cancel" value="1">Cancelar</button>
             </div>
         </form>
     </div>
+</div>
 </div>
 {% endblock %}

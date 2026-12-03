@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "apps.routines",
     "apps.assessments",
     "apps.recommendations",
+    "apps.tracking",
 ]
 
 MIDDLEWARE = [

@@ -4,11 +4,13 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.db.models import Q, Value
+from django.db.models.functions import Concat
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext_lazy as _
 
+from apps.accounts.forms import TrainerClientRegisterForm
 from apps.accounts.permissions import entrenador_required
-
 from .forms import PhysicalDataForm, ProfileForm
 from .models import PhysicalData, Profile
 
@@ -75,10 +77,22 @@ def physical_data_edit_view(request):
 def entrenador_client_list_view(request):
     """Lista de usuarios/clientes visible para el entrenador."""
     clients = User.objects.filter(role=User.Role.USUARIO).order_by("username")
+    search_query = " ".join(request.GET.get("search", "").split())
+    if search_query:
+        matches = (
+            Q(first_name__icontains=search_query)
+            | Q(last_name__icontains=search_query)
+            | Q(username__icontains=search_query)
+            | Q(email__icontains=search_query)
+        )
+        if " " in search_query:
+            clients = clients.alias(search_full_name=Concat("first_name", Value(" "), "last_name"))
+            matches |= Q(search_full_name__icontains=search_query)
+        clients = clients.filter(matches)
     return render(
         request,
         "profiles/client_list.html",
-        {"clients": clients},
+        {"clients": clients, "search_query": search_query},
     )
 
 
@@ -105,3 +119,27 @@ def entrenador_client_detail_view(request, username):
         "routine_assignments": routine_assignments,
     }
     return render(request, "profiles/client_detail.html", context)
+
+
+@login_required
+def entrenador_client_register_view(request):
+    """Permite a un entrenador registrar un nuevo cliente."""
+    if request.method == "POST":
+        form = TrainerClientRegisterForm(request.POST)
+        if form.is_valid():
+            user = form.save(request.user)
+            messages.success(
+                request,
+                _("Cliente registrado correctamente. Nombre: {username}").format(
+                    username=user.username
+                ),
+            )
+            return redirect("profiles:client_list")
+    else:
+        form = TrainerClientRegisterForm()
+
+    return render(
+        request,
+        "profiles/client_register_form.html",
+        {"form": form},
+    )

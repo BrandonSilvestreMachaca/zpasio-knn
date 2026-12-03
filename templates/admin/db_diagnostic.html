@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Diagnóstico y optimización de base de datos — Zpasio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Diagnóstico y optimización de base de datos</h1>
+    <p class="page-subtitle">
+        Panel técnico para administradores — Métricas reales de conexión, migraciones, registros y consultas
+    </p>
+</div>
+
+<div class="card-stack">
+    <section class="card-section" aria-labelledby="db-connection-heading">
+        <h3 id="db-connection-heading">Estado de conexión</h3>
+        <ul class="data-list">
+            <li><span class="label">Motor</span><span class="value">{{ db_info.engine }}</span></li>
+            <li><span class="label">Base de datos</span><span class="value">{{ db_info.name }}</span></li>
+            <li><span class="label">Host</span><span class="value">{{ db_info.host|default:"—" }}</span></li>
+            <li><span class="label">Puerto</span><span class="value">{{ db_info.port|default:"—" }}</span></li>
+            <li><span class="label">Vendor</span><span class="value">{{ db_info.vendor }}</span></li>
+            <li><span class="label">Nombre de visualización</span><span class="value">{{ db_info.display_name }}</span></li>
+        </ul>
+    </section>
+
+    <section class="card-section" aria-labelledby="migrations-heading">
+        <h3 id="migrations-heading">Estado de migraciones</h3>
+        <ul class="data-list">
+            <li><span class="label">Total de migraciones</span><span class="value">{{ migration_status.total_migrations }}</span></li>
+            <li><span class="label">Aplicadas</span><span class="value">{{ migration_status.applied_migrations }}</span></li>
+            <li><span class="label">Pendientes</span><span class="value">{{ migration_status.unapplied_migrations }}</span></li>
+            <li>
+                <span class="label">Estado</span>
+                <span class="value">
+                    {% if migration_status.is_synced %}
+                        <span class="status-badge status-active">Sincronizado</span>
+                    {% else %}
+                        <span class="status-badge status-inactive">{{ migration_status.unapplied_migrations }} pendientes</span>
+                    {% endif %}
+                </span>
+            </li>
+        </ul>
+    </section>
+
+    <section class="card-section" aria-labelledby="counts-heading">
+        <h3 id="counts-heading">Cantidad de registros por módulo</h3>
+        <table class="exercise-table">
+            <thead>
+                <tr><th>Modelo</th><th>Registros</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Usuarios (CustomUser)</td><td>{{ record_counts.users }}</td></tr>
+                <tr><td>Perfiles (Profile)</td><td>{{ record_counts.profiles }}</td></tr>
+                <tr><td>Datos físicos (PhysicalData)</td><td>{{ record_counts.physical_data }}</td></tr>
+                <tr><td>Ejercicios (Exercise)</td><td>{{ record_counts.exercises }}</td></tr>
+                <tr><td>Rutinas (Routine)</td><td>{{ record_counts.routines }}</td></tr>
+                <tr><td>Sesiones de rutina (RoutineSession)</td><td>{{ record_counts.routine_sessions }}</td></tr>
+                <tr><td>Ejercicios de rutina (RoutineExercise)</td><td>{{ record_counts.routine_exercises }}</td></tr>
+                <tr><td>Asignaciones (UserRoutineAssignment)</td><td>{{ record_counts.assignments }}</td></tr>
+                <tr><td>Evaluaciones (PhysicalEvaluation)</td><td>{{ record_counts.evaluations }}</td></tr>
+                <tr><td>Resultados de evaluación (EvaluationResult)</td><td>{{ record_counts.evaluation_results }}</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="card-section" aria-labelledby="query-tests-heading">
+        <h3 id="query-tests-heading">Pruebas de consultas optimizadas</h3>
+        <p class="note">Ejecutadas en entorno controlado. Métricas reales, no simuladas.</p>
+        <table class="exercise-table">
+            <thead>
+                <tr>
+                    <th>Escenario</th>
+                    <th>Éxito</th>
+                    <th>Tiempo (ms)</th>
+                    <th>Consultas SQL</th>
+                    <th>Resultados</th>
+                    <th>Detalle</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for test in optimization_tests %}
+                <tr>
+                    <td>{{ test.description }}</td>
+                    <td>
+                        {% if test.success %}
+                            <span class="status-badge status-active">OK</span>
+                        {% else %}
+                            <span class="status-badge status-inactive">Error</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ test.time_ms }}</td>
+                    <td>{{ test.query_count }}</td>
+                    <td>{{ test.result_count }}</td>
+                    <td>
+                        {% if test.error %}
+                            <span class="muted">{{ test.error }}</span>
+                        {% else %}
+                            <span class="muted">Completado</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="note" style="margin-top: var(--space-4);">
+            <strong>Nota:</strong> La prueba "N+1 sin optimización" muestra el problema clásico de consultas repetidas.
+            La prueba "Optimizado con select_related" demuestra la reducción de consultas usando <code>select_related()</code>.
+        </div>
+    </section>
+
+    <section class="card-section" aria-labelledby="indexes-heading">
+        <h3 id="indexes-heading">Índices implementados en esta optimización</h3>
+        <ul class="data-list">
+            {% for idx in implemented_indexes %}
+            <li>
+                <span class="label">{{ idx }}</span>
+                <span class="value"><span class="status-badge status-active">Activo</span></span>
+            </li>
+            {% endfor %}
+        </ul>
+        <p class="note" style="margin-top: var(--space-3);">
+            Estos índices cubren las consultas más frecuentes: listados de asignaciones por usuario,
+            rutinas activas, sesiones ordenadas, ejercicios por sesión/rutina, y evaluaciones por usuario/entrenador/tipo.
+        </p>
+    </section>
+
+    <section class="card-section" aria-labelledby="optimizations-heading">
+        <h3 id="optimizations-heading">Optimizaciones de consultas implementadas</h3>
+        <ul class="data-list">
+            <li>
+                <span class="label">routine_list_view</span>
+                <span class="value">prefetch_related("exercises") para evitar N+1 al contar ejercicios</span>
+            </li>
+            <li>
+                <span class="label">routine_detail_view</span>
+                <span class="value">prefetch_related("sessions__routine_exercises__exercise", "routine_exercises__exercise")</span>
+            </li>
+            <li>
+                <span class="label">assignment_list_view (entrenador)</span>
+                <span class="value">select_related("user", "routine", "trainer", "initial_evaluation", "final_evaluation")</span>
+            </li>
+            <li>
+                <span class="label">assignment_list_view (usuario)</span>
+                <span class="value">select_related("routine", "trainer", "initial_evaluation", "final_evaluation")</span>
+            </li>
+            <li>
+                <span class="label">assignment_detail_view</span>
+                <span class="value">prefetch_related("routine__sessions__routine_exercises__exercise")</span>
+            </li>
+            <li>
+                <span class="label">my_evaluations_view</span>
+                <span class="value">select_related("trainer").prefetch_related("results")</span>
+            </li>
+            <li>
+                <span class="label">evaluation_detail_view</span>
+                <span class="value">select_related("user", "trainer").prefetch_related("results")</span>
+            </li>
+            <li>
+                <span class="label">client_detail_view (entrenador)</span>
+                <span class="value">select_related + prefetch_related en evaluaciones y asignaciones</span>
+            </li>
+            <li>
+                <span class="label">Transacciones atómicas</span>
+                <span class="value">routine_create, routine_update, assignment_create, assignment_update, evaluation_create usan transaction.atomic()</span>
+            </li>
+        </ul>
+    </section>
+
+    <section class="card-section" aria-labelledby="meta-heading">
+        <h3 id="meta-heading">Información del diagnóstico</h3>
+        <ul class="data-list">
+            <li><span class="label">Fecha de ejecución</span><span class="value">{{ diagnosis_date|date:"d/m/Y" }}</span></li>
+            <li><span class="label">Entorno</span><span class="value">{{ settings.DEBUG|yesno:"Desarrollo,Producción" }}</span></li>
+            <li><span class="label">DEBUG</span><span class="value">{{ settings.DEBUG|yesno:"True,False" }}</span></li>
+        </ul>
+    </section>
+</div>
+
+<div class="actions">
+    <a class="btn btn-secondary" href="{% url 'profiles:detail' %}">Volver al inicio</a>
+</div>
+{% endblock %}

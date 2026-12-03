@@ -7,14 +7,18 @@
     --color-canvas: #f4f5f7;
     --color-surface: #ffffff;
     --color-surface-muted: #f8f9fb;
-    --color-sidebar: #111318;
-    --color-sidebar-hover: #1a1d24;
-    --color-sidebar-border: #242830;
-    --color-text: #1a1d23;
+    --color-sidebar: #151515;
+    --color-sidebar-hover: #242424;
+    --color-sidebar-border: #303030;
+    --color-text: #111827;
     --color-text-muted: #6b7280;
     --color-text-on-dark: #f3f4f6;
     --color-accent: #e11d2e;
     --color-accent-hover: #b91320;
+    --color-accent-soft: #fff1f2;
+    --color-accent-border: #f4b8bf;
+    --color-button-primary: #202020;
+    --color-button-primary-hover: #303030;
     --color-border: #e6e8ec;
     --color-success: #15803d;
     --color-success-bg: #ecfdf3;
@@ -49,11 +53,13 @@
     --space-8: 2rem;
 
     --radius: 0.5rem;
+    --radius-card: 16px;
     --radius-sm: 0.375rem;
     --radius-full: 999px;
 
     --shadow-sm: 0 1px 2px rgba(17, 19, 24, 0.06);
     --shadow: 0 1px 3px rgba(17, 19, 24, 0.08);
+    --shadow-card: 0 4px 18px rgb(17 24 39 / 5%);
     --focus-ring: 0 0 0 3px rgba(225, 29, 46, 0.2);
 
     --sidebar-width: 15.5rem;
@@ -130,6 +136,9 @@ a:hover {
 }
 
 .app-sidebar {
+    --color-sidebar: #111318;
+    --color-sidebar-hover: #1a1d24;
+    --color-sidebar-border: #242830;
     display: flex;
     flex-direction: column;
     width: var(--sidebar-width);
@@ -137,7 +146,17 @@ a:hover {
     background: var(--color-sidebar);
     color: var(--color-text-on-dark);
     border-right: 1px solid var(--color-sidebar-border);
-    min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+}
+
+@media (width > 768px) {
+    .app-sidebar {
+        position: sticky;
+        top: 0;
+        align-self: flex-start;
+    }
 }
 
 .app-sidebar-header {
@@ -146,6 +165,7 @@ a:hover {
     justify-content: space-between;
     gap: var(--space-3);
     height: var(--topbar-height);
+    flex-shrink: 0;
     padding: 0 var(--space-5);
     border-bottom: 1px solid var(--color-sidebar-border);
 }
@@ -253,7 +273,7 @@ a:hover {
     flex: 1;
     font-size: var(--text-md);
     font-weight: var(--weight-bold);
-    color: var(--color-text);
+    color: #1a1d23;
 }
 
 .app-topbar-user {
@@ -270,6 +290,20 @@ a:hover {
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 14rem;
+}
+
+svg.client-pilot-icon {
+    display: block;
+    width: 18px;
+    height: 18px;
+    max-width: 18px;
+    max-height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .app-nav-toggle,
@@ -532,6 +566,73 @@ a:hover {
 }
 
 /* ---------- Contenedor principal ---------- */
+
+/* Fotografía de Ahmed, Pexels (23379614). */
+.auth-body:has(.login-page) {
+    min-height: 100svh;
+    background-color: var(--color-sidebar);
+    background-image:
+        linear-gradient(rgb(17 19 24 / 54%), rgb(17 19 24 / 80%)),
+        url("https://images.pexels.com/photos/23379614/pexels-photo-23379614.jpeg?auto=compress&cs=tinysrgb&w=1920");
+    background-position: center top;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+
+.auth-body:has(.login-page) .auth-header,
+.auth-body:has(.login-page) .footer {
+    background: rgb(17 19 24 / 40%);
+    border-color: rgb(255 255 255 / 20%);
+    color: var(--color-text-on-dark);
+}
+
+.auth-body:has(.login-page) .auth-header .brand,
+.auth-body:has(.login-page) .auth-nav a {
+    color: var(--color-text-on-dark);
+}
+
+.auth-body:has(.login-page) .auth-nav a:hover {
+    text-decoration: underline;
+}
+
+.auth-body:has(.login-page) #main-content {
+    display: flex;
+    flex-direction: column;
+}
+
+.login-page {
+    padding: clamp(1rem, 5vh, 3rem) 0;
+}
+
+.login-page .auth-card {
+    max-width: 28rem;
+    padding: clamp(1.25rem, 5vw, 2.5rem);
+    background: rgb(255 255 255 / 97%);
+    border-radius: 1.25rem;
+    box-shadow: 0 12px 36px rgb(0 0 0 / 22%);
+}
+
+.login-brand {
+    margin: 0 0 0.85rem;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-black);
+    letter-spacing: 0.16em;
+}
+
+.login-page .auth-card-header .page-title {
+    font-size: clamp(1.4rem, 5vw, 1.85rem);
+    line-height: 1.2;
+}
+
+.login-page .password-toggle {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.login-page :is(button, a):focus-visible {
+    outline: 2px solid var(--color-accent-hover);
+    outline-offset: 3px;
+}
 
 .container {
     max-width: var(--max-content);
@@ -1105,6 +1206,1557 @@ a:hover {
     color: var(--color-accent-hover);
 }
 
+/* ---------- Listado de asignaciones ---------- */
+
+.assignment-list-page {
+    max-width: 72rem;
+    min-width: 0;
+}
+
+:is(.assignment-list-page, .profile-visual-page, .exercise-visual-page, .routine-visual-page, .assessment-visual-page, .tracking-overview-page) .assignment-list-heading {
+    border-inline-start: 4px solid var(--color-accent);
+    padding-inline-start: var(--space-4);
+}
+
+:is(.assignment-list-page, .profile-visual-page, .exercise-visual-page, .routine-visual-page, .assessment-visual-page, .tracking-overview-page) .assignment-list-heading .page-title {
+    margin: 0;
+}
+
+.assignment-list-page .assignment-list-card {
+    min-width: 0;
+    padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.assignment-list-page .assignment-list-filters,
+.routine-catalog .routine-list-filters,
+.exercise-list-card .exercise-list-filters,
+.assessment-card .evaluation-list-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+.assignment-list-filters .assignment-list-filter,
+.routine-list-filters .routine-list-filter,
+.exercise-list-filters .exercise-list-filter,
+.evaluation-list-filters .evaluation-list-filter {
+    display: grid;
+    align-content: start;
+    min-width: 0;
+    gap: var(--space-1);
+}
+
+:is(.assignment-list-filters, .routine-list-filters, .exercise-list-filters, .evaluation-list-filters) label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+}
+
+:is(.assignment-list-filters, .routine-list-filters, .exercise-list-filters, .evaluation-list-filters) :is(input, select) {
+    width: 100%;
+    min-width: 0;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+}
+
+:is(.assignment-list-filters, .routine-list-filters, .exercise-list-filters, .evaluation-list-filters) .actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    margin-top: 0;
+}
+
+:is(.assignment-list-page, .profile-self-page) .assignment-scroll-hint {
+    display: none;
+    margin: 0 0 var(--space-3);
+}
+
+:is(.assignment-list-page, .profile-visual-page, .exercise-visual-page, .routine-visual-page, .assessment-visual-page, .tracking-overview-page) .assignment-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.assignment-list-page .exercise-table {
+    min-width: 44rem;
+}
+
+:is(.assignment-list-page, .profile-visual-page, .exercise-visual-page, .routine-visual-page, .assessment-visual-page, .tracking-overview-page) .exercise-table thead {
+    background: var(--color-surface-muted);
+}
+
+:is(.assignment-list-page, .profile-visual-page, .exercise-visual-page, .routine-visual-page, .assessment-visual-page, .tracking-overview-page) .exercise-table th,
+:is(.assignment-list-page, .profile-visual-page, .exercise-visual-page, .routine-visual-page, .assessment-visual-page, .tracking-overview-page) .exercise-table td {
+    padding: 0.75rem;
+    vertical-align: middle;
+}
+
+:is(.assignment-list-page, .profile-visual-page, .exercise-visual-page, .routine-visual-page, .assessment-visual-page, .tracking-overview-page) .exercise-table th[scope="row"] {
+    color: var(--color-text);
+    font-size: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+:is(.assignment-list-page, .profile-visual-page, .exercise-visual-page, .routine-visual-page, .assessment-visual-page, .tracking-overview-page) .exercise-table tbody tr:last-child th {
+    border-bottom: none;
+}
+
+:is(.assignment-list-page, .profile-visual-page, .exercise-visual-page, .routine-visual-page, .assessment-visual-page, .tracking-overview-page) .exercise-table tbody tr:focus-within {
+    background: var(--color-surface-muted);
+}
+
+.assignment-list-page :is(.assignment-client, th[scope="row"]) {
+    overflow-wrap: anywhere;
+}
+
+:is(.assignment-list-page, .profile-visual-page, .exercise-visual-page, .routine-visual-page, .assessment-visual-page, .tracking-overview-page) .assignment-row-actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+:is(.assignment-list-page, .profile-visual-page, .exercise-visual-page, .routine-visual-page, .assessment-visual-page, .tracking-overview-page) .assignment-row-actions a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    color: var(--color-accent-hover);
+    font-weight: var(--weight-medium);
+}
+
+:is(.assignment-list-page, .profile-visual-page, .exercise-visual-page, .routine-visual-page, .assessment-visual-page, .tracking-overview-page) .assignment-row-actions a:hover {
+    background: var(--color-danger-bg);
+}
+
+:is(.assignment-list-page, .profile-visual-page, .exercise-visual-page, .routine-visual-page, .assessment-visual-page, .tracking-overview-page) :is(.assignment-table-scroll, a):focus-visible {
+    outline: 2px solid var(--color-accent-hover);
+    outline-offset: 2px;
+}
+
+.assignment-list-page .assignment-empty {
+    margin: 0;
+    padding-block: var(--space-4);
+}
+
+@media (max-width: 68rem) {
+    :is(.assignment-list-page, .profile-self-page) .assignment-scroll-hint {
+        display: block;
+    }
+}
+
+/* ---------- Perfiles y clientes ---------- */
+
+.profile-visual-page {
+    max-width: 72rem;
+    min-width: 0;
+    margin-inline: auto;
+}
+
+.profile-visual-page .assignment-list-heading {
+    margin-bottom: var(--space-5);
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+.profile-visual-page .profile-overview {
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    align-items: start;
+}
+
+.profile-visual-page :is(.profile-overview .card-section, .profile-directory) {
+    min-width: 0;
+    padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.profile-visual-page .profile-history {
+    grid-column: 1 / -1;
+}
+
+.profile-visual-page .card-section h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-lg);
+}
+
+.profile-visual-page .exercise-table {
+    min-width: 36rem;
+}
+
+.profile-visual-page :is(.data-list .value, th[scope="row"], .profile-directory li) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.profile-visual-page .actions {
+    justify-content: flex-start;
+}
+
+.profile-visual-page .profile-directory,
+.profile-visual-page .client-list {
+    max-width: none;
+}
+
+.profile-visual-page .client-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem var(--space-3);
+}
+
+.profile-visual-page .client-list a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.client-directory-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+.client-directory-search-field {
+    display: grid;
+    flex: 1 1 16rem;
+    min-width: 0;
+    gap: var(--space-1);
+}
+
+.client-directory-search label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+}
+
+.client-directory-search input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+}
+
+.client-directory-search .actions {
+    margin-top: 0;
+}
+
+.profile-visual-page.profile-editor {
+    max-width: var(--max-form);
+}
+
+@media (max-width: 480px) {
+    .profile-visual-page .actions .btn {
+        flex-basis: 100%;
+    }
+}
+
+/* ---------- Mi perfil y ficha del cliente ---------- */
+
+.profile-pilot-page {
+    display: grid;
+    gap: var(--space-5);
+}
+
+.profile-pilot-page :is(.profile-pilot-hero, .client-pilot-metric, .card-section) {
+    min-width: 0;
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-card);
+}
+
+.profile-pilot-hero {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.profile-pilot-avatar {
+    display: grid;
+    place-items: center;
+    width: clamp(3.5rem, 7vw, 5rem);
+    aspect-ratio: 1;
+    border: 2px solid var(--color-accent);
+    border-radius: 50%;
+    background-color: var(--color-button-primary);
+    color: var(--color-text-on-dark);
+    font-size: clamp(1.2rem, 3vw, 1.7rem);
+    font-weight: var(--weight-black);
+}
+
+.profile-pilot-identity h1 {
+    margin: 0 0 var(--space-2);
+    font-size: clamp(1.35rem, 3vw, 2rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.profile-pilot-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+}
+
+.profile-pilot-breadcrumb a {
+    color: var(--color-accent-hover);
+}
+
+.profile-pilot-identity .role-tag {
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent-hover);
+}
+
+.profile-pilot-page :is(.profile-pilot-hero > .btn, .actions .btn:not(.btn-secondary)) {
+    width: auto;
+    border-radius: var(--radius);
+    background-color: var(--color-button-primary);
+    text-align: center;
+}
+
+.profile-pilot-page :is(.profile-pilot-hero > .btn, .actions .btn:not(.btn-secondary)):hover {
+    background-color: var(--color-button-primary-hover);
+}
+
+.profile-pilot-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+}
+
+.profile-pilot-metrics .client-pilot-metric {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+}
+
+.profile-pilot-metrics dt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+}
+
+.profile-pilot-metrics .client-pilot-icon-tile {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--radius);
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent-hover);
+}
+
+.profile-pilot-metrics dd {
+    margin: 0;
+}
+
+.profile-pilot-metrics .client-pilot-metric-value {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-black);
+    line-height: 1.2;
+}
+
+.profile-pilot-metrics :is(small, .client-pilot-metric-empty, .client-pilot-metric-hint) {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+}
+
+.profile-pilot-page .profile-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.profile-pilot-page > .actions {
+    margin-top: 0;
+}
+
+.profile-self-account {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    overflow-wrap: anywhere;
+}
+
+.profile-self-description {
+    margin: var(--space-2) 0 0;
+}
+
+.profile-self-empty {
+    margin: 0;
+    padding: var(--space-4);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius);
+    background-color: var(--color-surface-muted);
+}
+
+@media (min-width: 1100px) {
+    .profile-pilot-metrics {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 960px) {
+    .profile-pilot-page .profile-overview {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 540px) {
+    .profile-pilot-hero {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .profile-pilot-hero > .btn {
+        grid-column: 1 / -1;
+    }
+
+    .profile-pilot-metrics {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- Ejercicios ---------- */
+
+.exercise-visual-page {
+    max-width: 72rem;
+    min-width: 0;
+    margin-inline: auto;
+    overflow-wrap: anywhere;
+}
+
+.exercise-visual-page.exercise-narrow {
+    max-width: var(--max-form);
+}
+
+.exercise-visual-page.exercise-editor {
+    max-width: 44rem;
+}
+
+.exercise-visual-page .assignment-list-heading,
+.exercise-visual-page :is(.card-section, .form) {
+    min-width: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-card);
+}
+
+.exercise-visual-page .assignment-list-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-5);
+    padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.exercise-visual-page .exercise-heading-icon {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius);
+    color: var(--color-accent-hover);
+    background: var(--color-accent-soft);
+}
+
+.exercise-visual-page .page-subtitle {
+    grid-column: 2;
+    margin: 0;
+    max-width: none;
+    text-align: start;
+}
+
+.exercise-visual-page .exercise-list-card,
+.exercise-visual-page .exercise-detail-grid {
+    max-width: none;
+    min-width: 0;
+}
+
+.exercise-visual-page .exercise-list-card {
+    margin-top: var(--space-4);
+    padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.exercise-visual-page .exercise-table {
+    min-width: 28rem;
+}
+
+.exercise-visual-page .exercise-scroll-hint {
+    display: none;
+    margin: 0 0 var(--space-3);
+}
+
+.exercise-visual-page .assignment-row-actions {
+    flex-wrap: wrap;
+}
+
+.exercise-visual-page :is(.actions, .assignment-row-actions) .exercise-danger-link {
+    color: var(--color-danger);
+    border-color: var(--color-accent-border);
+}
+
+.exercise-visual-page :is(.actions, .assignment-row-actions) .exercise-danger-link:hover {
+    color: var(--color-danger);
+    background-color: var(--color-danger-bg);
+}
+
+.exercise-visual-page .exercise-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    align-items: start;
+}
+
+.exercise-visual-page .card-section h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-lg);
+}
+
+.exercise-visual-page .actions {
+    justify-content: flex-start;
+}
+
+.exercise-visual-page .btn:not(.btn-secondary, .exercise-danger-button) {
+    background-color: var(--color-button-primary);
+}
+
+.exercise-visual-page .btn:not(.btn-secondary, .exercise-danger-button):hover {
+    background-color: var(--color-button-primary-hover);
+}
+
+.exercise-visual-page .form {
+    max-width: none;
+}
+
+.exercise-visual-page .exercise-form-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-4);
+}
+
+.exercise-visual-page .exercise-form-fields .form-row {
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.exercise-visual-page .exercise-field-wide {
+    grid-column: 1 / -1;
+}
+
+.exercise-visual-page .form input[type="checkbox"] {
+    width: auto;
+}
+
+.exercise-visual-page .exercise-empty,
+.exercise-visual-page .alert p:last-child {
+    margin-bottom: 0;
+}
+
+.exercise-visual-page .exercise-empty {
+    margin-top: 0;
+    padding-block: var(--space-4);
+}
+
+.exercise-visual-page .exercise-danger-button {
+    background: var(--color-danger);
+}
+
+.exercise-visual-page .exercise-danger-button:hover {
+    background: #991b1b;
+}
+
+@media (max-width: 768px) {
+    .exercise-visual-page .exercise-scroll-hint {
+        display: block;
+    }
+}
+
+@media (max-width: 480px) {
+    .exercise-visual-page .actions .btn {
+        flex-basis: 100%;
+    }
+}
+
+/* ---------- Rutinas y detalle de asignaciones ---------- */
+
+.routine-visual-page {
+    max-width: 72rem;
+    min-width: 0;
+    margin-inline: auto;
+    overflow-wrap: anywhere;
+}
+
+.routine-visual-page .assignment-list-heading {
+    margin-bottom: var(--space-5);
+}
+
+.routine-visual-page.routine-narrow {
+    max-width: var(--max-form);
+}
+
+.routine-visual-page :is(.routine-catalog, .routine-detail-grid, .routine-assignment-stack, .form) {
+    max-width: none;
+    min-width: 0;
+}
+
+.routine-visual-page .routine-catalog {
+    margin-top: var(--space-4);
+    padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.routine-visual-page .routine-catalog .exercise-table {
+    min-width: 44rem;
+}
+
+.routine-visual-page .routine-assignment-stack .exercise-table {
+    min-width: 27rem;
+}
+
+.assignment-detail-page .routine-assignment-stack {
+    gap: var(--space-5);
+}
+
+.assignment-detail-page .card-section {
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    border-radius: 0.875rem;
+    box-shadow: var(--shadow-card);
+}
+
+.assignment-detail-page .card-section :is(h2, h3) {
+    margin-top: 0;
+    margin-bottom: var(--space-3);
+    color: var(--color-text);
+    font-size: var(--text-md);
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.assignment-detail-page .data-list li {
+    padding-block: var(--space-2);
+}
+
+.assignment-detail-page .data-list .value {
+    min-width: 0;
+}
+
+.assignment-detail-page .exercise-table tbody tr:is(:hover, :focus-within) {
+    background-color: var(--color-surface-muted);
+}
+
+.assignment-detail-page .actions {
+    gap: var(--space-3);
+}
+
+.assignment-detail-page .actions .btn {
+    border-radius: var(--radius);
+}
+
+.assignment-detail-page .actions .btn:not(.btn-secondary) {
+    background-color: var(--color-button-primary);
+}
+
+.assignment-detail-page .actions .btn:not(.btn-secondary):hover {
+    background-color: var(--color-button-primary-hover);
+}
+
+.routine-visual-page :is(.routine-detail-grid, .routine-assignment-fields) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    align-items: start;
+    gap: var(--space-4);
+}
+
+.routine-visual-page .routine-detail-grid > .card-section {
+    min-width: 0;
+}
+
+.routine-visual-page .routine-session {
+    grid-column: 1 / -1;
+    border-inline-start: 3px solid var(--color-accent);
+}
+
+.routine-visual-page .routine-assignment-fields .form-row {
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.routine-visual-page .routine-assignment-fields .form-row:last-child {
+    grid-column: 1 / -1;
+}
+
+.routine-visual-page .routine-program-form .card-section {
+    max-width: none;
+}
+
+.routine-visual-page .routine-exercise-fields {
+    min-width: 0;
+    margin: 0 0 var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.routine-visual-page .routine-exercise-fields legend {
+    padding-inline: var(--space-2);
+    font-weight: var(--weight-bold);
+}
+
+.routine-visual-page .form input[type="checkbox"] {
+    width: auto;
+}
+
+.routine-visual-page .routine-adherence .value {
+    color: var(--color-accent-hover);
+    font-weight: var(--weight-bold);
+}
+
+.routine-visual-page :is(.actions, .assignment-row-actions) {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+}
+
+.routine-visual-page .routine-danger-button {
+    background-color: var(--color-danger);
+}
+
+.routine-visual-page .routine-danger-button:hover {
+    background-color: #991b1b;
+}
+
+@media (max-width: 480px) {
+    .routine-visual-page .actions .btn {
+        flex-basis: 100%;
+    }
+}
+
+.routine-visual-page .routine-scroll-hint {
+    display: none;
+    margin: 0 0 var(--space-3);
+}
+
+.routine-visual-page .routine-empty {
+    margin: 0;
+    padding-block: var(--space-4);
+}
+
+.routine-visual-page :is(.routine-danger-link, .assignment-row-actions .danger-link) {
+    color: var(--color-danger);
+}
+
+.routine-visual-page :is(.routine-danger-link, .assignment-row-actions .danger-link):hover {
+    color: var(--color-danger);
+    background-color: var(--color-danger-bg);
+}
+
+.routine-visual-page .routine-approved-plan li > ul {
+    margin: var(--space-2) 0 var(--space-3);
+    padding-inline-start: var(--space-5);
+}
+
+@media (max-width: 68rem) {
+    .routine-visual-page .routine-scroll-hint {
+        display: block;
+    }
+}
+
+@media (max-width: 480px) {
+    .assignment-list-page .actions .btn {
+        flex-basis: 100%;
+    }
+}
+
+/* ---------- Evaluaciones físicas ---------- */
+
+.assessment-visual-page {
+    max-width: 64rem;
+    min-width: 0;
+    margin-inline: auto;
+    overflow-wrap: anywhere;
+}
+
+.assessment-visual-page .assignment-list-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-5);
+    padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.assessment-visual-page :is(.assignment-list-heading, .card-section, .assessment-form) {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-card);
+}
+
+.assessment-visual-page .assessment-heading-icon {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius);
+    color: var(--color-accent-hover);
+    background: var(--color-accent-soft);
+}
+
+.assessment-visual-page .page-subtitle {
+    grid-column: 2;
+    margin: 0;
+    max-width: none;
+    text-align: start;
+}
+
+.assessment-visual-page :is(.assessment-card, .assessment-detail-stack, .form, .card-section) {
+    max-width: none;
+    min-width: 0;
+}
+
+.assessment-visual-page .exercise-table {
+    min-width: 26rem;
+}
+
+.assessment-visual-page .assessment-scroll-hint {
+    display: none;
+    margin: 0 0 var(--space-3);
+}
+
+.assessment-visual-page .assessment-empty {
+    margin: 0;
+    padding-block: var(--space-4);
+    color: var(--color-text-muted);
+}
+
+.assessment-visual-page .assessment-result-value {
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-bold);
+}
+
+.assessment-visual-page .card-section h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-lg);
+}
+
+.assessment-visual-page .assessment-type {
+    color: var(--color-info);
+    background: var(--color-info-bg);
+}
+
+.assessment-visual-page .assessment-type-followup {
+    color: var(--color-warning);
+    background: var(--color-warning-bg);
+}
+
+.assessment-visual-page .assessment-type-final {
+    color: var(--color-success);
+    background: var(--color-success-bg);
+}
+
+.assessment-visual-page .assessment-test {
+    min-width: 0;
+    margin: 0 0 var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface-muted);
+}
+
+.assessment-visual-page .assessment-test legend {
+    padding-inline: var(--space-2);
+    font-weight: var(--weight-bold);
+}
+
+.assessment-visual-page .assessment-test-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--space-3);
+}
+
+.assessment-visual-page .assessment-test-fields .form-row {
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.assessment-visual-page .assessment-field-wide {
+    grid-column: 1 / -1;
+}
+
+.assessment-visual-page .actions {
+    justify-content: flex-start;
+}
+
+.assessment-visual-page .btn:not(.btn-secondary) {
+    background-color: var(--color-button-primary);
+}
+
+.assessment-visual-page .btn:not(.btn-secondary):hover {
+    background-color: var(--color-button-primary-hover);
+}
+
+.assessment-list-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+}
+
+.assessment-list-page .assignment-list-heading {
+    display: flex;
+    flex-wrap: wrap;
+    text-align: start;
+    gap: var(--space-3);
+    margin: 0;
+}
+
+.assessment-list-page .assessment-heading-icon {
+    flex: none;
+}
+
+.assessment-list-intro {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.assessment-list-page .evaluation-list-filters {
+    margin-bottom: 0;
+}
+
+.assessment-list-page .assessment-filter-feedback {
+    margin: var(--space-3) 0 0;
+}
+
+.assessment-list-page .assessment-empty {
+    padding: var(--space-4);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius);
+    background-color: var(--color-surface-muted);
+}
+
+@media (max-width: 768px) {
+    .assessment-visual-page .assessment-scroll-hint {
+        display: block;
+    }
+}
+
+@media (max-width: 480px) {
+    .assessment-visual-page .actions .btn {
+        flex-basis: 100%;
+    }
+}
+
+/* ---------- Panel, análisis y listado de seguimiento ---------- */
+
+.tracking-overview-page {
+    max-width: 72rem;
+    min-width: 0;
+    margin-inline: auto;
+    overflow-wrap: anywhere;
+}
+
+.tracking-overview-page .assignment-list-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-5);
+    padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.tracking-overview-page .page-subtitle {
+    grid-column: 2;
+    max-width: none;
+    margin: 0;
+    text-align: start;
+}
+
+.tracking-overview-page :is(.assignment-list-heading, .card-section, .stat-card, .quick-action-card, .chart-card, .trend-chart-card) {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+}
+
+.tracking-overview-page .tracking-overview-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-hover);
+}
+
+.tracking-overview-page .card-section {
+    max-width: none;
+    min-width: 0;
+}
+
+.tracking-overview-page :is(.stats-grid, .quick-actions, .tracking-filters, .tracking-chart-grid) {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.tracking-overview-page :is(.stats-grid, .quick-actions, .tracking-filters) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.tracking-overview-page :is(.stats-grid, .quick-actions, .charts-grid) {
+    margin-bottom: var(--space-6);
+}
+
+.tracking-overview-page :is(.stat-card, .quick-action-card) {
+    min-width: 0;
+    padding: clamp(0.8rem, 2vw, 1.25rem);
+}
+
+.tracking-dashboard .stat-value {
+    margin-top: var(--space-2);
+    font-size: 2rem;
+    font-weight: var(--weight-black);
+    line-height: 1.2;
+}
+
+.tracking-dashboard .tracking-stat-accent { color: var(--color-accent-hover); }
+.tracking-dashboard .tracking-stat-success { color: var(--color-success); }
+.tracking-dashboard .tracking-stat-warning { color: var(--color-warning); }
+.tracking-dashboard .tracking-stat-info { color: var(--color-info); }
+.tracking-dashboard .tracking-stat-danger { color: var(--color-danger); }
+
+.tracking-overview-page .stat-label {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+}
+
+.tracking-overview-page .quick-action-card {
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.tracking-overview-page .quick-action-card:hover {
+    border-color: var(--color-accent);
+}
+
+.tracking-overview-page :is(.tracking-filter-card, .tracking-overdue-card, .tracking-pending-card) {
+    margin-bottom: var(--space-6);
+}
+
+.tracking-overview-page .tracking-overdue-card {
+    border-inline-start: 3px solid var(--color-danger);
+}
+
+.tracking-overview-page .tracking-pending-card {
+    border-inline-start: 3px solid var(--color-warning);
+}
+
+.tracking-overview-page .btn:not(.btn-secondary) {
+    background-color: var(--color-button-primary);
+}
+
+.tracking-overview-page .btn:not(.btn-secondary):hover {
+    background-color: var(--color-button-primary-hover);
+}
+
+.tracking-overview-page .tracking-filters {
+    align-items: end;
+}
+
+.tracking-overview-page .tracking-filters > div {
+    min-width: 0;
+}
+
+.tracking-overview-page .tracking-filters label {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+}
+
+.tracking-overview-page .tracking-filters :is(input:not([type="checkbox"]), select) {
+    width: 100%;
+    min-width: 0;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+}
+
+.tracking-overview-page .tracking-filter-actions {
+    margin-top: 0;
+    justify-content: flex-start;
+}
+
+.tracking-overview-page .tracking-chart-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+}
+
+.tracking-overview-page :is(.chart-card, .trend-chart-card) {
+    min-width: 0;
+    padding: clamp(1rem, 2vw, 1.25rem);
+}
+
+.tracking-overview-page .tracking-chart-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+.tracking-overview-page .tracking-overview-empty {
+    padding-block: clamp(1rem, 4vw, 2rem);
+    text-align: center;
+}
+
+.tracking-overview-page .tracking-scroll-hint {
+    display: none;
+    margin: 0 0 var(--space-3);
+}
+
+.tracking-overview-page .tracking-chart-frame {
+    position: relative;
+    height: 17.5rem;
+}
+
+.tracking-overview-page .tracking-chart-frame-compact {
+    height: 13rem;
+}
+
+.tracking-overview-page .exercise-table {
+    min-width: 38rem;
+}
+
+.tracking-overview-page.tracking-list-page .exercise-table {
+    min-width: 52rem;
+}
+
+.tracking-overview-page :is(.status-warning, .tracking-status-review) {
+    border-color: var(--color-warning-border);
+    color: var(--color-warning);
+    background: var(--color-warning-bg);
+}
+
+.tracking-overview-page .tracking-status-maintained {
+    border-color: var(--color-success-border);
+    color: var(--color-success);
+    background: var(--color-success-bg);
+}
+
+.tracking-overview-page .tracking-status-adjusted {
+    color: var(--color-info);
+    background: var(--color-info-bg);
+}
+
+.tracking-overview-page .tracking-page-number {
+    align-self: center;
+    color: var(--color-text-muted);
+}
+
+.tracking-overview-page .tracking-list-pagination {
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+}
+
+@media (max-width: 768px) {
+    .tracking-overview-page .tracking-scroll-hint {
+        display: block;
+    }
+}
+
+/* ---------- Alta, detalle y registro de seguimiento ---------- */
+
+.tracking-workflow-page {
+    max-width: 72rem;
+    min-width: 0;
+    margin-inline: auto;
+    overflow-wrap: anywhere;
+}
+
+.tracking-workflow-editor {
+    max-width: var(--max-form);
+}
+
+.tracking-workflow-page .tracking-workflow-heading {
+    border-inline-start: 4px solid var(--color-accent);
+    padding-inline-start: var(--space-4);
+    margin-bottom: var(--space-5);
+}
+
+.tracking-workflow-page .tracking-workflow-heading .page-title {
+    margin: 0;
+}
+
+.tracking-workflow-page .tracking-workflow-heading .page-subtitle {
+    margin: var(--space-2) 0 0;
+}
+
+.tracking-workflow-editor .form {
+    min-width: 0;
+}
+
+.tracking-workflow-editor .tracking-workflow-fields,
+.tracking-workflow-detail :is(.tracking-detail-summary, .comparison-grid, .evolution-charts) {
+    display: grid;
+    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+
+.tracking-workflow-editor .tracking-workflow-fields {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    margin-bottom: var(--space-4);
+}
+
+.tracking-workflow-editor .tracking-workflow-fields .form-row {
+    min-width: 0;
+    margin: 0;
+}
+
+.tracking-workflow-editor .tracking-measurement {
+    min-width: 0;
+    margin: 0 0 var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-muted);
+}
+
+.tracking-workflow-editor .tracking-measurement legend {
+    padding-inline: var(--space-2);
+    font-weight: var(--weight-bold);
+}
+
+.tracking-workflow-editor .tracking-measurement .tracking-workflow-fields {
+    margin: 0;
+}
+
+.tracking-workflow-page .actions {
+    justify-content: flex-start;
+}
+
+.tracking-workflow-detail :is(.tracking-detail-stack, .card-section) {
+    min-width: 0;
+    max-width: none;
+}
+
+.tracking-workflow-detail .card-section h2 {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-lg);
+}
+
+.tracking-workflow-detail .tracking-detail-summary {
+    align-items: start;
+}
+
+.tracking-workflow-detail .tracking-adherence .value {
+    color: var(--color-accent-hover);
+    font-weight: var(--weight-bold);
+}
+
+.tracking-workflow-detail .tracking-period-progress {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: min(100%, 12.5rem);
+}
+
+.tracking-workflow-detail .tracking-period-track {
+    flex: 1;
+    height: 0.5rem;
+    overflow: hidden;
+    background: var(--color-border);
+    border-radius: var(--radius-full);
+}
+
+.tracking-workflow-detail .tracking-period-track > span {
+    display: block;
+    height: 100%;
+    background: var(--color-accent);
+}
+
+.tracking-workflow-detail .timeline-item--progress .timeline-content {
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-muted);
+}
+
+.tracking-workflow-detail .tracking-detail-table {
+    overflow-x: auto;
+    max-width: 100%;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.tracking-workflow-detail .tracking-detail-table .exercise-table {
+    min-width: 26rem;
+}
+
+.tracking-workflow-detail .tracking-detail-table thead {
+    background: var(--color-surface-muted);
+}
+
+.tracking-workflow-page :is(a, button, .tracking-detail-table):focus-visible {
+    outline: 2px solid var(--color-accent-hover);
+    outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+    .tracking-workflow-page .actions .btn {
+        flex-basis: 100%;
+    }
+}
+
+/* ---------- Unificación del alta, detalle y registro de seguimiento ---------- */
+
+.tracking-core-page :is(.tracking-workflow-heading, .form, .card-section) {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-card);
+}
+
+.tracking-core-page .tracking-workflow-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.tracking-core-page .tracking-workflow-heading .page-subtitle {
+    grid-column: 2;
+    max-width: none;
+    margin: 0;
+    text-align: start;
+}
+
+.tracking-core-page .tracking-core-icon {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius);
+    color: var(--color-accent-hover);
+    background-color: var(--color-accent-soft);
+}
+
+.tracking-core-page.tracking-workflow-editor {
+    max-width: 44rem;
+}
+
+.tracking-core-page .form {
+    max-width: none;
+}
+
+.tracking-core-page .tracking-measurement {
+    border-radius: var(--radius-card);
+}
+
+.tracking-core-page .tracking-adherence .value {
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+}
+
+.tracking-core-page .timeline-item--progress .timeline-content {
+    min-width: 0;
+    border-radius: var(--radius-card);
+}
+
+.tracking-core-page .btn:not(.btn-secondary) {
+    background-color: var(--color-button-primary);
+}
+
+.tracking-core-page .btn:not(.btn-secondary):hover {
+    background-color: var(--color-button-primary-hover);
+}
+
+/* ---------- Evaluación y decisión de seguimiento ---------- */
+
+.tracking-review-page .form h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-lg);
+}
+
+.tracking-review-page .form .tracking-review-section-title {
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+}
+
+.tracking-review-page .tracking-review-test {
+    min-width: 0;
+    margin: 0 0 var(--space-4);
+    padding: clamp(0.75rem, 3vw, 1rem);
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.tracking-review-page .tracking-review-test legend {
+    padding-inline: var(--space-2);
+    font-weight: var(--weight-bold);
+}
+
+.tracking-review-page .tracking-review-test-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: var(--space-3);
+}
+
+.tracking-review-page .tracking-review-test-fields > div {
+    min-width: 0;
+}
+
+.tracking-review-page .tracking-review-wide {
+    grid-column: 1 / -1;
+}
+
+.tracking-review-page .tracking-review-option label {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+}
+
+.tracking-review-page .tracking-review-option input[type="checkbox"] {
+    flex: none;
+    width: auto;
+    accent-color: var(--color-accent);
+}
+
+.tracking-review-page .tracking-review-add {
+    width: auto;
+}
+
+/* ---------- Nuevo periodo y progreso del cliente ---------- */
+
+.tracking-renewal-page .card,
+.tracking-renewal-page .form {
+    padding: clamp(0.85rem, 3vw, 1.5rem);
+}
+
+.tracking-renewal-page .tracking-renewal-context {
+    margin-bottom: var(--space-4);
+    padding: var(--space-4);
+    background: var(--color-info-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+.tracking-renewal-page .tracking-renewal-context h2 {
+    margin: 0 0 var(--space-3);
+    color: var(--color-info);
+    font-size: var(--text-lg);
+}
+
+.tracking-renewal-page .tracking-renewal-notice {
+    background: var(--color-surface-muted);
+}
+
+.tracking-renewal-page .form .actions {
+    margin: 0;
+}
+
+.tracking-personal-page :is(.tracking-personal-stack, .card-section) {
+    max-width: none;
+    min-width: 0;
+}
+
+.tracking-personal-page .card-section h2 {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-lg);
+}
+
+.tracking-personal-page :is(.tracking-personal-summary, .comparison-grid, .evolution-charts) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+    align-items: start;
+    gap: var(--space-4);
+}
+
+.tracking-personal-page :is(.comparison-card, .evolution-chart-card, .data-list .value) {
+    min-width: 0;
+}
+
+.tracking-personal-page .tracking-personal-adherence .value {
+    color: var(--color-accent-hover);
+    font-weight: var(--weight-bold);
+}
+
+.tracking-personal-page .tracking-personal-meter {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: min(100%, 12.5rem);
+}
+
+.tracking-personal-page .tracking-personal-meter-track {
+    flex: 1;
+    overflow: hidden;
+    height: 0.5rem;
+    background: var(--color-border);
+    border-radius: var(--radius-full);
+}
+
+.tracking-personal-page .tracking-personal-meter-track > span {
+    display: block;
+    height: 100%;
+    background: var(--color-accent);
+}
+
+.tracking-personal-page .timeline-item--progress .timeline-content {
+    padding: var(--space-3);
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.tracking-personal-page .tracking-personal-table {
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.tracking-personal-page .tracking-personal-table .exercise-table {
+    min-width: 26rem;
+}
+
+.tracking-personal-page .tracking-personal-table thead {
+    background: var(--color-surface-muted);
+}
+
+.tracking-personal-page .tracking-personal-table:focus-visible {
+    outline: 2px solid var(--color-accent-hover);
+    outline-offset: 2px;
+}
+
+.tracking-personal-page .tracking-personal-empty {
+    text-align: center;
+    padding: clamp(1rem, 4vw, 2rem);
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1366px) {
@@ -1127,12 +2779,13 @@ a:hover {
         z-index: 40;
         top: 0;
         left: 0;
-        height: 100vh;
+        visibility: hidden;
         transform: translateX(-100%);
         transition: transform 0.2s ease;
     }
 
     .app-body.is-nav-open .app-sidebar {
+        visibility: visible;
         transform: translateX(0);
     }
 
@@ -1157,6 +2810,11 @@ a:hover {
         position: sticky;
         top: 0;
         z-index: 20;
+    }
+
+    .app-nav-toggle,
+    .app-nav-close {
+        flex: none;
     }
 
     .container {
@@ -1215,4 +2873,37 @@ a:hover {
     .app-nav-link {
         transition: none;
     }
+}
+
+/* Input wrapper with optional error state */
+.input-wrapper {
+    position: relative;
+    margin-bottom: var(--space-3);
+}
+
+.input-wrapper .error-message {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: var(--space-1);
+    color: var(--color-danger);
+    font-size: var(--text-xs);
+    display: block;
+}
+
+.auth-form .form-row .input-wrapper input:focus {
+    border-color: var(--color-accent);
+    box-shadow: var(--focus-ring);
+}
+
+.auth-form .form-row .input-wrapper input.is-invalid {
+    border-color: var(--color-danger);
+}
+
+/* Ensure error messages appear below the field */
+.auth-form .form-row .error-message {
+    color: var(--color-danger);
+    font-size: var(--text-xs);
+    margin-top: var(--space-1);
+    display: block;
 }

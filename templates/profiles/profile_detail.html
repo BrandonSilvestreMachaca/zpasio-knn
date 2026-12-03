@@ -3,14 +3,33 @@
 {% block title %}Mi perfil — Zpasio{% endblock %}
 
 {% block content %}
-<div class="profile-header">
-    <h2>{{ user.full_name|default:user.username }}</h2>
-    <span class="role-tag">{{ user.get_role_display }}</span>
-</div>
+<div class="profile-visual-page profile-pilot-page profile-self-page">
+<nav class="profile-pilot-breadcrumb" aria-label="Ruta de navegación">
+    <span aria-current="page">Mi perfil</span>
+</nav>
+<header class="profile-pilot-hero">
+    <span class="profile-pilot-avatar" aria-hidden="true">{% include "profiles/pilot_initials.html" with person=user only %}</span>
+    <div class="profile-pilot-identity">
+        <h1>Mi perfil</h1>
+        <div class="profile-self-account">
+            <strong>{{ user.full_name|default:user.username }}</strong>
+            <span class="role-tag">{{ user.get_role_display }}</span>
+        </div>
+        <p class="note profile-self-description">Consulta tus datos personales, tus objetivos de entrenamiento y tus rutinas asignadas.</p>
+    </div>
+    <a class="btn" href="{% url 'profiles:edit' %}">Editar perfil</a>
+</header>
 
-<div class="card-stack">
+<dl class="profile-pilot-metrics" aria-label="Resumen del perfil">
+    {% include "profiles/pilot_metric.html" with icon="person" label="Edad" value=profile.age unit="años" hint="Según la fecha de nacimiento" only %}
+    {% include "profiles/pilot_metric.html" with icon="calendar" label="Disponibilidad semanal" value=profile.available_days_per_week unit="días" hint="Días disponibles para entrenar" only %}
+    {% include "profiles/pilot_metric.html" with icon="clock" label="Tiempo por sesión" value=profile.session_time_available_minutes unit="min" hint="Duración disponible para entrenar" only %}
+    {% include "profiles/pilot_metric.html" with icon="pulse" label="IMC" value=physical_data.bmi unit="kg/m²" hint="Índice de masa corporal" only %}
+</dl>
+
+<div class="card-stack profile-overview">
     <div class="card-section">
-        <h3>Datos personales</h3>
+        <h2>Datos personales</h2>
         <ul class="data-list">
             <li><span class="label">Usuario</span><span class="value">{{ user.username }}</span></li>
             <li><span class="label">Correo</span><span class="value">{{ user.email }}</span></li>
@@ -22,18 +41,7 @@
     </div>
 
     <div class="card-section">
-        <h3>Objetivo de entrenamiento</h3>
-        <ul class="data-list">
-            <li><span class="label">Objetivo</span><span class="value">{{ profile.get_goal_display|default:"—" }}</span></li>
-            <li><span class="label">Nivel de experiencia</span><span class="value">{{ profile.get_experience_level_display|default:"—" }}</span></li>
-            <li><span class="label">Días disponibles por semana</span><span class="value">{{ profile.available_days_per_week|default:"—" }}</span></li>
-            <li><span class="label">Tiempo disponible por sesión</span><span class="value">{% if profile.session_time_available_minutes %}{{ profile.session_time_available_minutes }} minutos{% else %}—{% endif %}</span></li>
-            <li><span class="label">Frecuencia previa de entrenamiento</span><span class="value">{% if profile.previous_training_days_per_week is not None %}{{ profile.previous_training_days_per_week }} días/semana{% else %}—{% endif %}</span></li>
-        </ul>
-    </div>
-
-    <div class="card-section">
-        <h3>Datos físicos</h3>
+        <h2>Datos físicos</h2>
         {% if physical_data %}
             <ul class="data-list">
                 <li><span class="label">Peso</span><span class="value">{{ physical_data.weight_kg }} kg</span></li>
@@ -44,18 +52,32 @@
         {% else %}
             <p class="note">No has registrado tus datos físicos todavía.</p>
         {% endif %}
+        <div class="actions">
+            <a class="btn btn-secondary" href="{% url 'profiles:physical_data_edit' %}">Editar datos físicos</a>
+        </div>
     </div>
 
     <div class="card-section">
-        <h3>IMC</h3>
+        <h2>Objetivo de entrenamiento</h2>
+        <ul class="data-list">
+            <li><span class="label">Objetivo</span><span class="value">{{ profile.get_goal_display|default:"—" }}</span></li>
+            <li><span class="label">Nivel de experiencia</span><span class="value">{{ profile.get_experience_level_display|default:"—" }}</span></li>
+            <li><span class="label">Días disponibles por semana</span><span class="value">{{ profile.available_days_per_week|default:"—" }}</span></li>
+            <li><span class="label">Tiempo disponible por sesión</span><span class="value">{% if profile.session_time_available_minutes %}{{ profile.session_time_available_minutes }} minutos{% else %}—{% endif %}</span></li>
+            <li><span class="label">Frecuencia previa de entrenamiento</span><span class="value">{% if profile.previous_training_days_per_week is not None %}{{ profile.previous_training_days_per_week }} días/semana{% else %}—{% endif %}</span></li>
+        </ul>
+    </div>
+
+    <div class="card-section">
+        <h2>IMC</h2>
         {% if physical_data %}
             <div class="bmi-highlight">
-                <div class="bmi-value">{{ physical_data.bmi }}</div>
-                <div class="bmi-classification bmi-classification--{{ physical_data.bmi_classification_css_class }}">{{ physical_data.bmi_classification }}</div>
+<div class="bmi-value">{{ physical_data.bmi|default:"—" }}</div>
+<div class="bmi-classification bmi-classification--{{ physical_data.bmi_classification_css_class }}">{{ physical_data.bmi_classification }}</div>
                 <div class="bmi-label">Índice de Masa Corporal</div>
             </div>
             <div class="bmi-scale">
-                <h4>Escala de IMC</h4>
+                <h3>Escala de IMC</h3>
                 <ul>
                     <li><span class="label">Bajo peso</span><span class="muted">menos de 18.5</span></li>
                     <li><span class="label">Peso normal</span><span class="muted">18.5 a 24.9</span></li>
@@ -69,52 +91,60 @@
         {% endif %}
     </div>
 
-    <div class="card-section">
-        <h3>Mis rutinas asignadas</h3>
+    <section class="card-section profile-history">
+        <h2 id="profile-routines">Mis rutinas asignadas</h2>
         {% if routine_assignments %}
-        <table class="exercise-table">
-            <thead>
-                <tr><th>Rutina</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Adherencia</th><th>Acción</th></tr>
-            </thead>
-            <tbody>
-                {% for assignment in routine_assignments %}
-                <tr>
-                    <td>{{ assignment.routine.name }}</td>
-                    <td>{{ assignment.start_date|date:"d/m/Y" }}</td>
-                    <td>{% if assignment.end_date %}{{ assignment.end_date|date:"d/m/Y" }}{% else %}—{% endif %}</td>
-                    <td>
-                        <span class="status-badge
-                            {% if assignment.status == 'EN_PROGRESO' %}status-active{% endif %}
-                            {% if assignment.status == 'FINALIZADA' %}status-inactive{% endif %}
-                            {% if assignment.status == 'CANCELADA' %}status-inactive{% endif %}
-                            {% if assignment.status == 'ASIGNADA' %}status-active{% endif %}
-                        ">
-                            {{ assignment.get_status_display }}
-                        </span>
-                    </td>
-                    <td>
-                        {% if assignment.adherence_percentage is not None %}
-                            {{ assignment.adherence_percentage }}%
-                        {% else %}
-                            —
-                        {% endif %}
-                    </td>
-                    <td class="exercise-actions">
-                        <a href="{% url 'routines:assignment_detail' assignment.pk %}">Ver</a>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <p id="profile-routines-scroll-hint" class="note assignment-scroll-hint">Desplaza la tabla horizontalmente para ver las demás columnas.</p>
+        <div class="assignment-table-scroll" role="region" aria-labelledby="profile-routines" aria-describedby="profile-routines-scroll-hint" tabindex="0">
+            <table class="exercise-table" aria-labelledby="profile-routines">
+                <thead>
+                    <tr><th scope="col">Rutina</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Estado</th><th scope="col">Adherencia</th><th scope="col">Acción</th></tr>
+                </thead>
+                <tbody>
+                    {% for assignment in routine_assignments %}
+                    <tr>
+                        <th scope="row">{{ assignment.routine.name }}</th>
+                        <td>{{ assignment.start_date|date:"d/m/Y" }}</td>
+                        <td>{% if assignment.end_date %}{{ assignment.end_date|date:"d/m/Y" }}{% else %}—{% endif %}</td>
+                        <td>
+                            <span class="status-badge
+                                {% if assignment.status == 'EN_PROGRESO' %}status-active{% endif %}
+                                {% if assignment.status == 'FINALIZADA' %}status-inactive{% endif %}
+                                {% if assignment.status == 'CANCELADA' %}status-inactive{% endif %}
+                                {% if assignment.status == 'ASIGNADA' %}status-active{% endif %}
+                            ">
+                                {{ assignment.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if assignment.adherence_percentage is not None %}
+                                {{ assignment.adherence_percentage }}%
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="assignment-row-actions">
+                                <a href="{% url 'routines:assignment_detail' assignment.pk %}" aria-label="Ver asignación de {{ assignment.routine.name }}">Ver</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
-        <p class="note">No tienes rutinas asignadas todavía.</p>
+        <p class="note profile-self-empty">No tienes rutinas asignadas todavía.</p>
         {% endif %}
-    </div>
+    </section>
 </div>
 
 <div class="actions">
-    <a class="btn" href="{% url 'profiles:edit' %}">Editar datos personales</a>
-    <a class="btn btn-secondary" href="{% url 'profiles:physical_data_edit' %}">Editar datos físicos</a>
     <a class="btn btn-secondary" href="{% url 'assessments:list' %}">Mis evaluaciones</a>
+    {% if user.is_entrenador %}
+        <a class="btn btn-secondary" href="{% url 'profiles:client_list' %}">Ver clientes</a>
+        <a class="btn btn-secondary" href="{% url 'routines:assignment_list' %}">Ver asignaciones</a>
+    {% endif %}
+</div>
 </div>
 {% endblock %}

@@ -1,0 +1,306 @@
+{
+  "batch": "defensa01",
+  "synthetic": true,
+  "profiles": [
+    {
+      "username": "demo_defensa01_cliente_01",
+      "email": "demo_defensa01_cliente_01@example.invalid",
+      "first_name": "Alba",
+      "last_name": "Vega",
+      "age": 24,
+      "profile": {
+        "gender": "FEMENINO",
+        "experience_level": "PRINCIPIANTE",
+        "goal": "MANTENIMIENTO",
+        "previous_training_days_per_week": 0,
+        "available_days_per_week": 2,
+        "session_time_available_minutes": 30
+      },
+      "physical_data": {
+        "weight_kg": 60,
+        "height_cm": 163,
+        "body_fat_percentage": 27
+      }
+    },
+    {
+      "username": "demo_defensa01_cliente_02",
+      "email": "demo_defensa01_cliente_02@example.invalid",
+      "first_name": "Bruno",
+      "last_name": "Luna",
+      "age": 37,
+      "profile": {
+        "gender": "MASCULINO",
+        "experience_level": "PRINCIPIANTE",
+        "goal": "PERDIDA_PESO",
+        "previous_training_days_per_week": 1,
+        "available_days_per_week": 3,
+        "session_time_available_minutes": 50
+      },
+      "physical_data": {
+        "weight_kg": 91,
+        "height_cm": 178,
+        "body_fat_percentage": 29
+      }
+    },
+    {
+      "username": "demo_defensa01_cliente_03",
+      "email": "demo_defensa01_cliente_03@example.invalid",
+      "first_name": "Clara",
+      "last_name": "Soto",
+      "age": 52,
+      "profile": {
+        "gender": "FEMENINO",
+        "experience_level": "PRINCIPIANTE",
+        "goal": "RESISTENCIA",
+        "previous_training_days_per_week": 2,
+        "available_days_per_week": 3,
+        "session_time_available_minutes": 55
+      },
+      "physical_data": {
+        "weight_kg": 71,
+        "height_cm": 160,
+        "body_fat_percentage": 34
+      }
+    },
+    {
+      "username": "demo_defensa01_cliente_04",
+      "email": "demo_defensa01_cliente_04@example.invalid",
+      "first_name": "Diego",
+      "last_name": "Prado",
+      "age": 29,
+      "profile": {
+        "gender": "MASCULINO",
+        "experience_level": "INTERMEDIO",
+        "goal": "GANANCIA_MUSCULAR",
+        "previous_training_days_per_week": 3,
+        "available_days_per_week": 4,
+        "session_time_available_minutes": 65
+      },
+      "physical_data": {
+        "weight_kg": 79,
+        "height_cm": 177,
+        "body_fat_percentage": 18
+      }
+    },
+    {
+      "username": "demo_defensa01_cliente_05",
+      "email": "demo_defensa01_cliente_05@example.invalid",
+      "first_name": "Elena",
+      "last_name": "Ríos",
+      "age": 34,
+      "profile": {
+        "gender": "FEMENINO",
+        "experience_level": "AVANZADO",
+        "goal": "MANTENIMIENTO",
+        "previous_training_days_per_week": 4,
+        "available_days_per_week": 4,
+        "session_time_available_minutes": 60
+      },
+      "physical_data": {
+        "weight_kg": 66,
+        "height_cm": 170,
+        "body_fat_percentage": 23
+      }
+    },
+    {
+      "username": "demo_defensa01_cliente_06",
+      "email": "demo_defensa01_cliente_06@example.invalid",
+      "first_name": "Felipe",
+      "last_name": "Mora",
+      "age": 46,
+      "profile": {
+        "gender": "MASCULINO",
+        "experience_level": "INTERMEDIO",
+        "goal": "MANTENIMIENTO",
+        "previous_training_days_per_week": 4,
+        "available_days_per_week": 4,
+        "session_time_available_minutes": 70
+      },
+      "physical_data": {
+        "weight_kg": 83,
+        "height_cm": 181,
+        "body_fat_percentage": 22
+      }
+    },
+    {
+      "username": "demo_defensa01_cliente_07",
+      "email": "demo_defensa01_cliente_07@example.invalid",
+      "first_name": "Gabriela",
+      "last_name": "Paz",
+      "age": 26,
+      "profile": {
+        "gender": "FEMENINO",
+        "experience_level": "INTERMEDIO",
+        "goal": "GANANCIA_MUSCULAR",
+        "previous_training_days_per_week": 4,
+        "available_days_per_week": 6,
+        "session_time_available_minutes": 65
+      },
+      "physical_data": {
+        "weight_kg": 65,
+        "height_cm": 166,
+        "body_fat_percentage": 24
+      }
+    },
+    {
+      "username": "demo_defensa01_cliente_08",
+      "email": "demo_defensa01_cliente_08@example.invalid",
+      "first_name": "Hugo",
+      "last_name": "Sierra",
+      "age": 31,
+      "profile": {
+        "gender": "MASCULINO",
+        "experience_level": "INTERMEDIO",
+        "goal": "GANANCIA_MUSCULAR",
+        "previous_training_days_per_week": 4,
+        "available_days_per_week": 6,
+        "session_time_available_minutes": 70
+      },
+      "physical_data": {
+        "weight_kg": 86,
+        "height_cm": 183,
+        "body_fat_percentage": 18
+      }
+    },
+    {
+      "username": "demo_defensa01_cliente_09",
+      "email": "demo_defensa01_cliente_09@example.invalid",
+      "first_name": "Iván",
+      "last_name": "Nadal",
+      "age": 38,
+      "profile": {
+        "gender": "MASCULINO",
+        "experience_level": "INTERMEDIO",
+        "goal": "MANTENIMIENTO",
+        "previous_training_days_per_week": 3,
+        "available_days_per_week": 6,
+        "session_time_available_minutes": 60
+      },
+      "physical_data": {
+        "weight_kg": 80,
+        "height_cm": 175,
+        "body_fat_percentage": 21
+      }
+    },
+    {
+      "username": "demo_defensa01_cliente_10",
+      "email": "demo_defensa01_cliente_10@example.invalid",
+      "first_name": "Julia",
+      "last_name": "Campos",
+      "age": 27,
+      "profile": {
+        "gender": "FEMENINO",
+        "experience_level": "INTERMEDIO",
+        "goal": "GANANCIA_MUSCULAR",
+        "previous_training_days_per_week": 3,
+        "available_days_per_week": 5,
+        "session_time_available_minutes": 60
+      },
+      "physical_data": {
+        "weight_kg": 68,
+        "height_cm": 167,
+        "body_fat_percentage": 25
+      }
+    },
+    {
+      "username": "demo_defensa01_cliente_11",
+      "email": "demo_defensa01_cliente_11@example.invalid",
+      "first_name": "Leo",
+      "last_name": "Costa",
+      "age": 43,
+      "profile": {
+        "gender": "MASCULINO",
+        "experience_level": "INTERMEDIO",
+        "goal": "PERDIDA_PESO",
+        "previous_training_days_per_week": 3,
+        "available_days_per_week": 5,
+        "session_time_available_minutes": 55
+      },
+      "physical_data": {
+        "weight_kg": 92,
+        "height_cm": 182,
+        "body_fat_percentage": 26
+      }
+    },
+    {
+      "username": "demo_defensa01_cliente_12",
+      "email": "demo_defensa01_cliente_12@example.invalid",
+      "first_name": "Mara",
+      "last_name": "Solís",
+      "age": 49,
+      "profile": {
+        "gender": "FEMENINO",
+        "experience_level": "INTERMEDIO",
+        "goal": "RESISTENCIA",
+        "previous_training_days_per_week": 3,
+        "available_days_per_week": 5,
+        "session_time_available_minutes": 65
+      },
+      "physical_data": {
+        "weight_kg": 70,
+        "height_cm": 168,
+        "body_fat_percentage": 30
+      }
+    },
+    {
+      "username": "demo_defensa01_cliente_13",
+      "email": "demo_defensa01_cliente_13@example.invalid",
+      "first_name": "Nicolás",
+      "last_name": "Cano",
+      "age": 30,
+      "profile": {
+        "gender": "MASCULINO",
+        "experience_level": "AVANZADO",
+        "goal": "GANANCIA_MUSCULAR",
+        "previous_training_days_per_week": 5,
+        "available_days_per_week": 6,
+        "session_time_available_minutes": 75
+      },
+      "physical_data": {
+        "weight_kg": 89,
+        "height_cm": 184,
+        "body_fat_percentage": 16
+      }
+    },
+    {
+      "username": "demo_defensa01_cliente_14",
+      "email": "demo_defensa01_cliente_14@example.invalid",
+      "first_name": "Olivia",
+      "last_name": "Marín",
+      "age": 35,
+      "profile": {
+        "gender": "FEMENINO",
+        "experience_level": "AVANZADO",
+        "goal": "GANANCIA_MUSCULAR",
+        "previous_training_days_per_week": 4,
+        "available_days_per_week": 6,
+        "session_time_available_minutes": 80
+      },
+      "physical_data": {
+        "weight_kg": 70,
+        "height_cm": 172,
+        "body_fat_percentage": 22
+      }
+    },
+    {
+      "username": "demo_defensa01_cliente_15",
+      "email": "demo_defensa01_cliente_15@example.invalid",
+      "first_name": "Pablo",
+      "last_name": "Rey",
+      "age": 42,
+      "profile": {
+        "gender": "MASCULINO",
+        "experience_level": "AVANZADO",
+        "goal": "MANTENIMIENTO",
+        "previous_training_days_per_week": 5,
+        "available_days_per_week": 5,
+        "session_time_available_minutes": 75
+      },
+      "physical_data": {
+        "weight_kg": 94,
+        "height_cm": 186,
+        "body_fat_percentage": 19
+      }
+    }
+  ]
+}

@@ -3,58 +3,84 @@
 {% block title %}Asignaciones de rutinas — Zpasio{% endblock %}
 
 {% block content %}
-<div class="card-stack">
-    <div class="card-section">
-        <h3>{% if user.is_entrenador %}Todas las asignaciones{% else %}Mis rutinas asignadas{% endif %}</h3>
-        {% if assignments %}
-        <table class="exercise-table">
-            <thead>
-                <tr>
-                    <th>Usuario</th>
-                    <th>Rutina</th>
-                    <th>Inicio</th>
-                    <th>Fin</th>
-                    <th>Estado</th>
-                    <th>Adherencia</th>
-                    <th>Acción</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for assignment in assignments %}
-                <tr>
-                    <td>{{ assignment.user.full_name|default:assignment.user.username }}</td>
-                    <td>{{ assignment.routine.name }}</td>
-                    <td>{{ assignment.start_date|date:"d/m/Y" }}</td>
-                    <td>{% if assignment.end_date %}{{ assignment.end_date|date:"d/m/Y" }}{% else %}—{% endif %}</td>
-                    <td>
-                        <span class="status-badge
-                            {% if assignment.status == 'EN_PROGRESO' %}status-active{% endif %}
-                            {% if assignment.status == 'FINALIZADA' %}status-inactive{% endif %}
-                            {% if assignment.status == 'CANCELADA' %}status-inactive{% endif %}
-                            {% if assignment.status == 'ASIGNADA' %}status-active{% endif %}
-                        ">
-                            {{ assignment.get_status_display }}
-                        </span>
-                    </td>
-                    <td>
-                        {% if assignment.adherence_percentage is not None %}
-                            {{ assignment.adherence_percentage }}%
-                        {% else %}
-                            —
-                        {% endif %}
-                    </td>
-                    <td class="exercise-actions">
-                        <a href="{% url 'routines:assignment_detail' assignment.pk %}">Ver</a>
-                        {% if user.is_entrenador %}
-                        <a href="{% url 'routines:assignment_update' assignment.pk %}">Editar</a>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+<div class="card-stack assignment-list-page">
+    <header class="assignment-list-heading">
+        <h1 id="assignment-list-title" class="page-title">{% if user.is_entrenador %}Todas las asignaciones{% else %}Mis rutinas asignadas{% endif %}</h1>
+    </header>
+    <div class="card-section assignment-list-card">
+        <form action="{% url 'routines:assignment_list' %}" method="get" class="assignment-list-filters" role="search" aria-label="Buscar asignaciones" novalidate>
+            {% for field in filter_form %}
+            <div class="assignment-list-filter">
+                {{ field.label_tag }}
+                {{ field }}
+                {{ field.errors }}
+            </div>
+            {% endfor %}
+            <div class="actions">
+                <button type="submit" class="btn">Buscar</button>
+                {% if has_filters or filter_form.errors %}
+                <a href="{% url 'routines:assignment_list' %}" class="btn btn-secondary">Limpiar filtros</a>
+                {% endif %}
+            </div>
+        </form>
+        {% if filter_form.errors %}
+        <p class="note">Corrige los filtros señalados para ver las asignaciones.</p>
+        {% elif assignments %}
+        <p id="assignment-scroll-hint" class="note assignment-scroll-hint">Desplaza la tabla horizontalmente para ver las demás columnas.</p>
+        <div class="assignment-table-scroll" role="region" aria-labelledby="assignment-list-title" aria-describedby="assignment-scroll-hint" tabindex="0">
+            <table class="exercise-table" aria-labelledby="assignment-list-title">
+                <thead>
+                    <tr>
+                        <th scope="col">Usuario</th>
+                        <th scope="col">Rutina</th>
+                        <th scope="col">Inicio</th>
+                        <th scope="col">Fin</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Adherencia</th>
+                        <th scope="col">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for assignment in assignments %}
+                    <tr>
+                        <td class="assignment-client">{{ assignment.user.full_name|default:assignment.user.username }}</td>
+                        <th scope="row">{{ assignment.routine.name }}</th>
+                        <td>{{ assignment.start_date|date:"d/m/Y" }}</td>
+                        <td>{% if assignment.end_date %}{{ assignment.end_date|date:"d/m/Y" }}{% else %}—{% endif %}</td>
+                        <td>
+                            <span class="status-badge
+                                {% if assignment.status == 'EN_PROGRESO' %}status-active{% endif %}
+                                {% if assignment.status == 'FINALIZADA' %}status-inactive{% endif %}
+                                {% if assignment.status == 'CANCELADA' %}status-inactive{% endif %}
+                                {% if assignment.status == 'ASIGNADA' %}status-active{% endif %}
+                            ">
+                                {{ assignment.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if assignment.adherence_percentage is not None %}
+                                {{ assignment.adherence_percentage }}%
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="assignment-row-actions">
+                                <a href="{% url 'routines:assignment_detail' assignment.pk %}" aria-label="Ver asignación de {{ assignment.routine.name }} para {{ assignment.user.full_name|default:assignment.user.username }}">Ver</a>
+                                {% if user.is_entrenador %}
+                                <a href="{% url 'routines:assignment_update' assignment.pk %}" aria-label="Editar asignación de {{ assignment.routine.name }} para {{ assignment.user.full_name|default:assignment.user.username }}">Editar</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% elif has_filters %}
+        <p class="note assignment-empty">No se encontraron asignaciones con los filtros actuales.</p>
         {% else %}
-        <p class="note">{% if user.is_entrenador %}No hay asignaciones registradas.{% else %}No tienes rutinas asignadas.{% endif %}</p>
+        <p class="note assignment-empty">{% if user.is_entrenador %}No hay asignaciones registradas.{% else %}No tienes rutinas asignadas.{% endif %}</p>
         {% endif %}
     </div>
 

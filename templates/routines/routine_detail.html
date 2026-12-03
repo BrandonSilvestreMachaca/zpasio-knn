@@ -3,9 +3,12 @@
 {% block title %}{{ routine.name }} — Zpasio{% endblock %}
 
 {% block content %}
-<h2 class="page-title">{{ routine.name }}</h2>
+<div class="routine-visual-page">
+<header class="assignment-list-heading">
+    <h1 class="page-title">{{ routine.name }}</h1>
+</header>
 
-<div class="card-stack">
+<div class="card-stack routine-detail-grid">
     <div class="card-section">
         <h3>Detalle de la rutina</h3>
         <ul class="data-list">
@@ -30,7 +33,7 @@
 
     {% if session_blocks %}
         {% for session, items in session_blocks %}
-        <div class="card-section">
+        <div class="card-section routine-session">
             <h3>Día {{ session.order }} — {{ session.name }}</h3>
             <ul class="data-list">
                 {% for item in items %}
@@ -52,7 +55,7 @@
         </div>
         {% endfor %}
         {% if loose_items %}
-        <div class="card-section">
+        <div class="card-section routine-session">
             <h3>Ejercicios sin sesión asignada</h3>
             <ul class="data-list">
                 {% for item in loose_items %}
@@ -72,7 +75,7 @@
         </div>
         {% endif %}
     {% else %}
-    <div class="card-section">
+    <div class="card-section routine-session">
         <h3>Ejercicios</h3>
         <ul class="data-list">
             {% for item in routine.routine_exercises.all %}
@@ -99,7 +102,8 @@
     <a class="btn btn-secondary" href="{% url 'routines:list' %}">Volver al listado</a>
     {% if user.is_entrenador %}
         <a class="btn" href="{% url 'routines:update' routine.pk %}">Editar</a>
-        <a class="btn btn-secondary" href="{% url 'routines:delete' routine.pk %}">Eliminar</a>
+        <a class="btn btn-secondary routine-danger-link" href="{% url 'routines:delete' routine.pk %}">Desactivar</a>
     {% endif %}
+</div>
 </div>
 {% endblock %}
