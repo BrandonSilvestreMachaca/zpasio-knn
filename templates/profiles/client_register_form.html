@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Registrar cliente — Zpasio{% endblock %}
+
+{% block content %}
+<div class="auth-page login-page">
+    <div class="auth-card">
+        <header class="auth-card-header">
+            <p class="brand login-brand">Z<span class="brand-accent">PASIO</span></p>
+            <h1 class="page-title">Registrar nuevo cliente</h1>
+            <p class="page-subtitle">Completa la información para incorporar un nuevo usuario al gimnasio.</p>
+        </header>
+
+        <form method="post" class="auth-form" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    <ul class="errorlist">
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            <div class="form-row">
+                {{ form.username.label_tag }}
+                <div class="input-wrapper">
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                        <span class="error-message">{{ form.username.errors }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-row">
+                {{ form.first_name.label_tag }}
+                <div class="input-wrapper">
+                    {{ form.first_name }}
+                    {% if form.first_name.errors %}
+                        <span class="error-message">{{ form.first_name.errors }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-row">
+                {{ form.last_name.label_tag }}
+                <div class="input-wrapper">
+                    {{ form.last_name }}
+                    {% if form.last_name.errors %}
+                        <span class="error-message">{{ form.last_name.errors }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-row">
+                {{ form.email.label_tag }}
+                <div class="input-wrapper">
+                    {{ form.email }}
+                    {% if form.email.errors %}
+                        <span class="error-message">{{ form.email.errors }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-row">
+                {{ form.password1.label_tag }}
+                <div class="input-wrapper">
+                    {{ form.password1 }}
+                    {% if form.password1.errors %}
+                        <span class="error-message">{{ form.password1.errors }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-row">
+                {{ form.password2.label_tag }}
+                <div class="input-wrapper">
+                    {{ form.password2 }}
+                    {% if form.password2.errors %}
+                        <span class="error-message">{{ form.password2.errors }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        <div class="form-actions">
+            <a href="{% url 'profiles:client_list' %}" class="btn btn-secondary">Cancelar</a>
+
+            <button type="submit" class="btn btn-primary">Registrar cliente</button>
+        </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

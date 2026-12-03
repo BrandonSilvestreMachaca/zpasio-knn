@@ -33,6 +33,81 @@ def exercise_payload(**overrides):
     return data
 
 
+class ExerciseListFiltersTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.coach = make_user("coach", User.Role.ENTRENADOR)
+        cls.athlete = make_user("athlete", User.Role.USUARIO)
+        cls.active = Exercise.objects.create(
+            name="Curl con barra", description="Flexión controlada de codo",
+            muscle_group=Exercise.MuscleGroup.BICEPS,
+            difficulty=Exercise.Difficulty.PRINCIPIANTE,
+        )
+        cls.inactive = Exercise.objects.create(
+            name="Burpee con salto", muscle_group=Exercise.MuscleGroup.CUERPO_COMPLETO,
+            difficulty=Exercise.Difficulty.AVANZADO, is_active=False,
+        )
+
+    def setUp(self):
+        self.url = reverse("exercises:list")
+        self.client.force_login(self.coach)
+
+    def test_partial_search_matches_name_description_and_group(self):
+        for query, exercise in (
+            ("CURL  CON", self.active), ("CONTROLADA DE", self.active),
+            ("BÍCE", self.active), ("CUERPO   completo", self.inactive),
+            ("cuerpo_compl", self.inactive),
+        ):
+            with self.subTest(query=query):
+                response = self.client.get(self.url, {"search": query})
+                self.assertEqual(list(response.context["exercises"]), [exercise])
+                self.assertContains(response, f'value="{query}"')
+                self.assertContains(response, "Limpiar filtros")
+
+    def test_model_filters_can_be_combined_with_search(self):
+        for params, exercise in (
+            ({"muscle_group": "BICEPS"}, self.active),
+            ({"difficulty": "AVANZADO"}, self.inactive),
+            ({"status": "inactive"}, self.inactive),
+            ({"search": "codo", "muscle_group": "BICEPS",
+              "difficulty": "PRINCIPIANTE", "status": "active"}, self.active),
+        ):
+            with self.subTest(params=params):
+                response = self.client.get(self.url, params)
+                self.assertEqual(list(response.context["exercises"]), [exercise])
+
+    def test_invalid_parameters_and_empty_results(self):
+        for field in ("muscle_group", "difficulty", "status"):
+            with self.subTest(field=field):
+                response = self.client.get(self.url, {field: "invalid"})
+                self.assertIn(field, response.context["filter_form"].errors)
+                self.assertContains(response, "Corrige los filtros señalados")
+        self.assertContains(
+            self.client.get(self.url, {"search": "inexistente"}),
+            "No se encontraron ejercicios con los filtros actuales.",
+        )
+        response = self.client.get(self.url, {"search": "   "})
+        self.assertEqual(list(response.context["exercises"]), [self.inactive, self.active])
+        self.assertNotContains(response, "Limpiar filtros")
+
+    def test_permissions_actions_and_catalog_order_are_preserved(self):
+        response = self.client.get(self.url, {"search": "curl"})
+        self.assertContains(response, reverse("exercises:create"))
+        for action in ("detail", "update", "delete"):
+            self.assertContains(response, reverse(f"exercises:{action}", args=[self.active.pk]))
+        self.client.force_login(self.athlete)
+        response = self.client.get(self.url, {"search": "   "})
+        self.assertEqual(list(response.context["exercises"]), [self.active])
+        self.assertNotContains(response, reverse("exercises:create"))
+        for action in ("update", "delete"):
+            self.assertNotContains(response, reverse(f"exercises:{action}", args=[self.active.pk]))
+        response = self.client.get(self.url, {"status": "inactive"})
+        self.assertEqual(list(response.context["exercises"]), [])
+        self.assertNotContains(response, self.inactive.name)
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url, {"search": "curl"}).status_code, 302)
+
+
 class ExercisePermissionBase(TestCase):
     def setUp(self):
         self.trainer = make_user("entrenador", User.Role.ENTRENADOR)

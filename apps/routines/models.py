@@ -423,3 +423,55 @@ class UserRoutineAssignment(models.Model):
     def is_active(self) -> bool:
         """True si la asignación está en progreso o recién asignada."""
         return self.status in (self.Status.ASIGNADA, self.Status.EN_PROGRESO)
+
+
+class PersonalizedRoutinePlan(models.Model):
+    """Copia individual de una propuesta generada desde el catálogo."""
+
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", _("Borrador")
+        APPROVED = "APPROVED", _("Aprobada")
+        ASSIGNED = "ASSIGNED", _("Asignada")
+
+    client = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name="personalized_routine_plans",
+    )
+    trainer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name="personalized_plans_managed",
+    )
+    base_routine = models.ForeignKey(
+        Routine, on_delete=models.PROTECT, related_name="personalized_plans",
+    )
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.DRAFT)
+    content = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="personalized_plans_approved",
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    assignment = models.OneToOneField(
+        UserRoutineAssignment, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="personalized_plan",
+    )
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.client_id and self.client.role != "USUARIO":
+            errors["client"] = _("La propuesta debe pertenecer a un cliente.")
+        if self.trainer_id and self.trainer.role != "ENTRENADOR":
+            errors["trainer"] = _("El responsable debe ser un entrenador.")
+        if self.approved_by_id and self.approved_by.role != "ENTRENADOR":
+            errors["approved_by"] = _("La aprobación corresponde a un entrenador.")
+        if self.assignment_id and (
+            self.assignment.user_id != self.client_id
+            or self.assignment.trainer_id != self.trainer_id
+            or self.assignment.routine_id != self.base_routine_id
+        ):
+            errors["assignment"] = _("La asignación debe coincidir con el cliente, entrenador y rutina base.")
+        if errors:
+            raise ValidationError(errors)

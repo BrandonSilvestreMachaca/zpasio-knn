@@ -1,0 +1,92 @@
+{
+  "fixed": {
+    "dataset": "dataset_modelo_zpasio.csv",
+    "samples": 500,
+    "folds": 5,
+    "k": 15,
+    "metrics": {
+      "accuracy": 43.4,
+      "precision_macro": 42.6025,
+      "recall_macro": 38.6373,
+      "f1_macro": 39.337
+    },
+    "labels": [
+      "Arnold Split",
+      "Full Body",
+      "Push Pull Legs",
+      "Torso/Pierna",
+      "Upper/Lower"
+    ],
+    "matrix": [
+      [
+        5,
+        0,
+        14,
+        0,
+        7
+      ],
+      [
+        0,
+        62,
+        6,
+        32,
+        24
+      ],
+      [
+        5,
+        5,
+        24,
+        3,
+        34
+      ],
+      [
+        0,
+        33,
+        0,
+        56,
+        37
+      ],
+      [
+        1,
+        31,
+        17,
+        34,
+        70
+      ]
+    ],
+    "sources": [
+      "knn_supervised_evaluation_summary.csv",
+      "knn_supervised_confusion_matrices.csv"
+    ]
+  },
+  "experimental": {
+    "dataset": "zpasio_sintetico_v2",
+    "samples": 2500,
+    "best_k": 20,
+    "fixed": {
+      "accuracy": 78.08,
+      "f1_macro": 77.74
+    },
+    "adaptive": {
+      "accuracy": 78.68,
+      "f1_macro": 78.37,
+      "precision": 79.03,
+      "recall": 78.68
+    },
+    "k_distribution": [
+      {
+        "k": 5,
+        "percentage": 0.0
+      },
+      {
+        "k": 10,
+        "percentage": 58.5
+      },
+      {
+        "k": 20,
+        "percentage": 41.5
+      }
+    ],
+    "source": "knn_adaptativo_v2_metrics.json"
+  }
+}

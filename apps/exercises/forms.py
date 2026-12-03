@@ -6,6 +6,32 @@ from django.utils.translation import gettext_lazy as _
 from .models import Exercise
 
 
+class ExerciseListFilterForm(forms.Form):
+    search = forms.CharField(
+        label=_("Buscar ejercicio"),
+        required=False,
+        widget=forms.TextInput(attrs={"type": "search"}),
+    )
+    muscle_group = forms.ChoiceField(
+        label=_("Grupo muscular"),
+        choices=[("", _("Todos los grupos")), *Exercise.MuscleGroup.choices],
+        required=False,
+    )
+    difficulty = forms.ChoiceField(
+        label=_("Dificultad"),
+        choices=[("", _("Todas las dificultades")), *Exercise.Difficulty.choices],
+        required=False,
+    )
+    status = forms.ChoiceField(
+        label=_("Estado"),
+        choices=[("", _("Todos los estados")), ("active", _("Activos")), ("inactive", _("Inactivos"))],
+        required=False,
+    )
+
+    def clean_search(self):
+        return " ".join(self.cleaned_data["search"].split())
+
+
 class ExerciseForm(forms.ModelForm):
     """Formulario de creación y edición de ejercicios (solo entrenador)."""
 

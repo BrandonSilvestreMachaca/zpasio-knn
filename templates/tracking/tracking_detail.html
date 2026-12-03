@@ -1,0 +1,560 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Detalle de seguimiento — Zpasio{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/chart.umd.min.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="tracking-workflow-page tracking-workflow-detail tracking-core-page">
+<header class="tracking-workflow-heading">
+    <span class="tracking-core-icon">{% include "profiles/pilot_icon.html" with icon="pulse" only %}</span>
+    <h1 class="page-title">Seguimiento: {{ tracking.assignment.routine.name }}</h1>
+    <p class="page-subtitle">{{ tracking.user.full_name|default:tracking.user.username }} · Iniciado {{ tracking.start_date|date:"d/m/Y" }}</p>
+</header>
+
+<!-- Información general -->
+<div class="card-stack tracking-detail-stack">
+    <div class="tracking-detail-summary">
+    <section class="card-section">
+        <h2>Datos del seguimiento</h2>
+        <ul class="data-list">
+            <li><span class="label">Usuario</span><span class="value">{{ tracking.user.full_name|default:tracking.user.username }}</span></li>
+            <li><span class="label">Rutina asignada</span><span class="value">{{ tracking.assignment.routine.name }}</span></li>
+            <li><span class="label">Entrenador</span><span class="value">{{ tracking.trainer.full_name|default:tracking.trainer.username }}</span></li>
+            <li><span class="label">Fecha de inicio</span><span class="value">{{ tracking.start_date|date:"d/m/Y" }}</span></li>
+            <li><span class="label">Fecha prevista de evaluación</span><span class="value">{{ tracking.expected_evaluation_date|date:"d/m/Y" }}{% if tracking.is_overdue %} <span style="color: var(--color-danger);">(vencida)</span>{% endif %}</span></li>
+            <li><span class="label">Duración prevista</span><span class="value">{{ tracking.planned_duration_days }} días</span></li>
+            <li><span class="label">Días transcurridos</span><span class="value">{{ tracking.days_elapsed }}</span></li>
+            <li><span class="label">Estado</span><span class="value">
+                <span class="status-badge
+                    {% if tracking.status == 'EN_SEGUIMIENTO' %}status-active{% endif %}
+                    {% if tracking.status == 'EVALUACION_PENDIENTE' %}status-warning{% endif %}
+                    {% if tracking.status in 'EVALUADO RUTINA_MANTENIDA RUTINA_AJUSTADA REQUIERE_REVISION' %}status-inactive{% endif %}">
+                    {{ tracking.get_status_display }}
+                </span>
+            </span></li>
+            <li><span class="label">Progreso del periodo</span><span class="value">
+                {% if tracking.progress_percentage is not None %}
+                <span class="tracking-period-progress">
+                    <span class="tracking-period-track">
+                        <span style="width: {{ tracking.progress_percentage|floatformat:'-1u' }}%;"></span>
+                    </span>
+                    <span style="font-size: var(--text-xs); font-weight: var(--weight-medium);">{{ tracking.progress_percentage }}%</span>
+                </span>
+                {% else %}
+                —
+                {% endif %}
+            </span></li>
+        </ul>
+    </section>
+
+    <!-- Sesiones planificadas vs realizadas -->
+    <section class="card-section">
+        <h2>Cumplimiento de sesiones</h2>
+        <ul class="data-list">
+            <li><span class="label">Sesiones planificadas</span><span class="value">{{ tracking.planned_sessions }}</span></li>
+            <li><span class="label">Sesiones realizadas</span><span class="value">{{ tracking.completed_sessions }}</span></li>
+            <li class="tracking-adherence"><span class="label">Adherencia</span><span class="value">
+                {% if tracking.adherence_percentage is not None %}
+                {{ tracking.adherence_percentage }}%
+                {% else %}
+                —
+                {% endif %}
+            </span></li>
+        </ul>
+    </section>
+
+    </div>
+
+    <!-- Línea de tiempo del proceso -->
+    <section class="card-section">
+        <h2>Línea de tiempo del proceso</h2>
+        <div class="timeline">
+            <!-- Evaluación inicial -->
+            {% if initial_evaluation %}
+            <div class="timeline-item">
+                <div class="timeline-marker timeline-marker--initial"></div>
+                <div class="timeline-content">
+                    <div class="timeline-label">Evaluación inicial</div>
+                    <div class="timeline-date">{{ initial_evaluation.conducted_at|date:"d/m/Y H:i" }}</div>
+                    <div class="timeline-details">Registrada por {{ initial_evaluation.trainer.username }}</div>
+                    {% if initial_evaluation.observations %}<div class="timeline-notes">{{ initial_evaluation.observations }}</div>{% endif %}
+                </div>
+            </div>
+            {% else %}
+            <div class="timeline-item timeline-item--pending">
+                <div class="timeline-marker timeline-marker--initial"></div>
+                <div class="timeline-content">
+                    <div class="timeline-label">Evaluación inicial</div>
+                    <div class="timeline-date">No registrada</div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Recomendación KNN -->
+            {% if initial_evaluation and initial_evaluation.conducted_at < tracking.start_date %}
+            <div class="timeline-item">
+                <div class="timeline-marker timeline-marker--knn"></div>
+                <div class="timeline-content">
+                    <div class="timeline-label">Recomendación KNN</div>
+                    <div class="timeline-date">Generada tras evaluación inicial</div>
+                    <div class="timeline-details">Categoría recomendada procesada por el algoritmo</div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Asignación -->
+            <div class="timeline-item">
+                <div class="timeline-marker timeline-marker--assignment"></div>
+                <div class="timeline-content">
+                    <div class="timeline-label">Asignación de rutina</div>
+                    <div class="timeline-date">{{ tracking.assignment.start_date|date:"d/m/Y" }}</div>
+                    <div class="timeline-details">{{ tracking.assignment.routine.name }} asignada por {{ tracking.assignment.trainer.username }}</div>
+                </div>
+            </div>
+
+            <!-- Inicio seguimiento -->
+            <div class="timeline-item">
+                <div class="timeline-marker timeline-marker--start"></div>
+                <div class="timeline-content">
+                    <div class="timeline-label">Inicio del seguimiento</div>
+                    <div class="timeline-date">{{ tracking.start_date|date:"d/m/Y" }}</div>
+                    <div class="timeline-details">Periodo de {{ tracking.planned_duration_days }} días iniciado</div>
+                </div>
+            </div>
+
+            <!-- Registros de progreso -->
+            {% for record in progress_records %}
+            <div class="timeline-item timeline-item--progress">
+                <div class="timeline-marker timeline-marker--progress"></div>
+                <div class="timeline-content">
+                    <div class="timeline-label">{{ record.get_record_type_display }}{% if record.indicator %}: {{ record.indicator }}{% endif %}</div>
+                    <div class="timeline-date">{{ record.recorded_at|date:"d/m/Y H:i" }}</div>
+                    {% if record.value is not None %}<div class="timeline-details">{{ record.value }} {{ record.unit }}</div>{% endif %}
+                    {% if record.observations %}<div class="timeline-notes">{{ record.observations }}</div>{% endif %}
+                </div>
+            </div>
+            {% empty %}
+            {% if tracking.status != 'EN_SEGUIMIENTO' and tracking.status != 'EVALUACION_PENDIENTE' %}
+            <div class="timeline-item timeline-item--pending">
+                <div class="timeline-marker timeline-marker--progress"></div>
+                <div class="timeline-content">
+                    <div class="timeline-label">Registros de progreso</div>
+                    <div class="timeline-date">No hay registros durante el periodo</div>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+
+            <!-- Evaluación final / seguimiento -->
+            {% if final_evaluation %}
+            <div class="timeline-item">
+                <div class="timeline-marker timeline-marker--evaluation"></div>
+                <div class="timeline-content">
+                    <div class="timeline-label">Evaluación de seguimiento</div>
+                    <div class="timeline-date">{{ final_evaluation.conducted_at|date:"d/m/Y H:i" }}</div>
+                    <div class="timeline-details">Registrada por {{ final_evaluation.trainer.username }}</div>
+                    {% if final_evaluation.observations %}<div class="timeline-notes">{{ final_evaluation.observations }}</div>{% endif %}
+                </div>
+            </div>
+            {% elif tracking.status == 'EVALUACION_PENDIENTE' %}
+            <div class="timeline-item timeline-item--pending">
+                <div class="timeline-marker timeline-marker--evaluation"></div>
+                <div class="timeline-content">
+                    <div class="timeline-label">Evaluación de seguimiento</div>
+                    <div class="timeline-date">Pendiente de registrar</div>
+                    <div class="timeline-details">Fecha prevista: {{ tracking.expected_evaluation_date|date:"d/m/Y" }}</div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Decisión del entrenador -->
+            {% if decision %}
+            <div class="timeline-item">
+                <div class="timeline-marker timeline-marker--decision"></div>
+                <div class="timeline-content">
+                    <div class="timeline-label">Decisión: {{ decision.get_decision_display }}</div>
+                    <div class="timeline-date">{{ decision.decided_at|date:"d/m/Y H:i" }}</div>
+                    <div class="timeline-details">Motivo: {{ decision.reason|truncatewords:20 }}</div>
+                    {% if decision.new_routine %}<div class="timeline-details">Nueva rutina: {{ decision.new_routine.name }}</div>{% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- COMPARACIÓN Y EVOLUCIÓN DEL ENTRENAMIENTO -->
+    <section class="card-section" style="border-color: var(--color-accent);">
+        <h2>Comparación y Evolución del Entrenamiento</h2>
+        
+        <!-- A. Comparación entre evaluación inicial y final -->
+        {% if comparison %}
+        <div style="margin-bottom: var(--space-6);">
+            <h3 style="font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-text); margin-bottom: var(--space-3); text-transform: uppercase; letter-spacing: 0.04em;">Comparación: Evaluación Inicial vs Final</h3>
+            {% if comparison|length > 0 %}
+            <div class="comparison-grid">
+                {% for c in comparison %}
+                {% if c.comparable %}
+                <div class="comparison-card" style="background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-4);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-3);">
+                        <h4 style="font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-text); margin: 0;">{{ c.test_name }}</h4>
+                        <span class="unit-badge" style="font-size: var(--text-xs); color: var(--color-text-muted); background: var(--color-surface-muted); padding: 0.15rem 0.5rem; border-radius: var(--radius-full); text-transform: uppercase;">{{ c.initial_unit }}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3);">
+                        <div class="value-pair" style="text-align: left;">
+                            <div style="font-size: var(--text-xs); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Inicial</div>
+                            <div style="font-size: var(--text-xl); font-weight: var(--weight-bold); color: var(--color-text);">{{ c.initial_value }}</div>
+                        </div>
+                        <div class="arrow" style="color: var(--color-accent); font-size: var(--text-lg); font-weight: var(--weight-bold);">→</div>
+                        <div class="value-pair" style="text-align: right;">
+                            <div style="font-size: var(--text-xs); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Final</div>
+                            <div style="font-size: var(--text-xl); font-weight: var(--weight-bold); color: var(--color-text);">{{ c.final_value }}</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: var(--space-3); border-top: 1px solid var(--color-border);">
+                        <div class="difference" style="font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-text);">
+                            Diferencia: 
+                            <span style="color: {% if c.difference > 0 %}var(--color-accent){% elif c.difference < 0 %}var(--color-info){% else %}var(--color-text-muted){% endif %}; font-weight: var(--weight-bold);">
+                                {% if c.difference > 0 %}+{% endif %}{{ c.difference }} {{ c.initial_unit }}
+                            </span>
+                        </div>
+                        {% if c.pct_change is not None %}
+                        <div class="pct-change" style="font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-text);">
+                            {% if c.pct_change > 0 %}+{% endif %}{{ c.pct_change }}%
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div style="margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border);">
+                        <p class="interpretation" style="font-size: var(--text-xs); color: var(--color-text-muted); margin: 0; font-style: italic;">{{ c.interpretation }}</p>
+                    </div>
+                </div>
+                {% endif %}
+                {% empty %}
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="note">No hay indicadores comparables entre ambas evaluaciones.</p>
+            {% endif %}
+        </div>
+        {% else %}
+        <div style="margin-bottom: var(--space-6);">
+            <h3 style="font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-text); margin-bottom: var(--space-3); text-transform: uppercase; letter-spacing: 0.04em;">Comparación: Evaluación Inicial vs Final</h3>
+            <div class="empty-state" style="text-align: center; padding: var(--space-6); background: var(--color-surface-muted); border: 1px dashed var(--color-border); border-radius: var(--radius);">
+                <div style="font-size: 2.5rem; margin-bottom: var(--space-3);">📊</div>
+                <p style="color: var(--color-text-muted); margin: 0;">Se requiere la <strong>evaluación inicial</strong> y la <strong>evaluación de seguimiento</strong> para mostrar la comparación.</p>
+                <p style="font-size: var(--text-xs); color: var(--color-text-muted); margin-top: var(--space-2);">Cuando existan ambas evaluaciones con indicadores coincidentes, se mostrarán aquí las tarjetas de comparación con diferencias y porcentajes de variación.</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- B. Evolución de los registros de progreso -->
+        {% if progress_evolution %}
+        <div>
+            <h3 style="font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-text); margin-bottom: var(--space-3); text-transform: uppercase; letter-spacing: 0.04em;">Evolución de los Registros de Progreso</h3>
+            <div class="evolution-charts">
+                {% for evo in progress_evolution %}
+                <div class="evolution-chart-card" style="background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-4);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-3);">
+                        <h4 style="font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-text); margin: 0;">{{ evo.indicator }}</h4>
+                        <span class="unit-badge" style="font-size: var(--text-xs); color: var(--color-text-muted); background: var(--color-surface-muted); padding: 0.15rem 0.5rem; border-radius: var(--radius-full); text-transform: uppercase;">{{ evo.unit|default:"—" }}</span>
+                    </div>
+                    <div style="height: 200px; position: relative;">
+                        <canvas id="chart-{{ forloop.counter }}" role="img" aria-label="Evolución de {{ evo.indicator }}{% if evo.unit %} ({{ evo.unit }}){% endif %}"></canvas>
+                    </div>
+                    <div style="margin-top: var(--space-3); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-2); font-size: var(--text-xs);">
+                        <div class="first-last">
+                            <span style="color: var(--color-text-muted);">Primer registro:</span>
+                            <span style="color: var(--color-text); font-weight: var(--weight-medium);">{{ evo.first_record.date|date:"d/m/Y" }}: {{ evo.first_record.value }} {{ evo.unit }}</span>
+                        </div>
+                        <div class="first-last">
+                            <span style="color: var(--color-text-muted);">Último registro:</span>
+                            <span style="color: var(--color-text); font-weight: var(--weight-medium);">{{ evo.last_record.date|date:"d/m/Y" }}: {{ evo.last_record.value }} {{ evo.unit }}</span>
+                        </div>
+                    </div>
+                    <div style="margin-top: var(--space-2); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-2); font-size: var(--text-xs);">
+                        <div class="total-diff" style="color: {% if evo.total_difference > 0 %}var(--color-accent){% elif evo.total_difference < 0 %}var(--color-info){% else %}var(--color-text-muted){% endif %}; font-weight: var(--weight-medium);">
+                            Diferencia total: {% if evo.total_difference > 0 %}+{% endif %}{{ evo.total_difference }} {{ evo.unit }}
+                        </div>
+                        {% if evo.pct_change is not None %}
+                        <div class="total-pct" style="color: var(--color-text-muted);">
+                            {% if evo.pct_change > 0 %}+{% endif %}{{ evo.pct_change }}%
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div style="margin-top: var(--space-2);">
+                        <p style="font-size: var(--text-xs); color: var(--color-text-muted); margin: 0;">{{ evo.total_records }} registro{{ evo.total_records|pluralize }} durante el periodo</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div>
+            <h3 style="font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-text); margin-bottom: var(--space-3); text-transform: uppercase; letter-spacing: 0.04em;">Evolución de los Registros de Progreso</h3>
+            <div class="empty-state" style="text-align: center; padding: var(--space-6); background: var(--color-surface-muted); border: 1px dashed var(--color-border); border-radius: var(--radius);">
+                <div style="font-size: 2.5rem; margin-bottom: var(--space-3);">📈</div>
+                <p style="color: var(--color-text-muted); margin: 0;">No hay <strong>registros de progreso con valores numéricos</strong> para mostrar la evolución.</p>
+                <p style="font-size: var(--text-xs); color: var(--color-text-muted); margin-top: var(--space-2);">Los registros deben tener indicador, valor numérico y unidad. Cuando existan, se mostrarán aquí gráficos de líneas cronológicos por indicador.</p>
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Evaluación inicial -->
+    {% if initial_evaluation %}
+    <section class="card-section">
+        <h2>Evaluación inicial</h2>
+        {% if initial_evaluation.results.all %}
+        <div class="tracking-detail-table" role="region" aria-label="Evaluación inicial" tabindex="0">
+            <table class="exercise-table" style="margin-bottom: var(--space-3);">
+            <thead><tr><th scope="col">Prueba</th><th scope="col">Valor</th><th scope="col">Unidad</th></tr></thead>
+            <tbody>
+                {% for r in initial_evaluation.results.all %}
+                <tr><td>{{ r.test_name }}</td><td>{{ r.value }}</td><td>{{ r.unit }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% endif %}
+        {% if initial_evaluation.observations %}<p><strong>Observaciones:</strong> {{ initial_evaluation.observations }}</p>{% endif %}
+    </section>
+    {% endif %}
+
+    <!-- Evaluación final y comparación -->
+    {% if final_evaluation %}
+    <section class="card-section">
+        <h2>Evaluación de seguimiento ({{ final_evaluation.conducted_at|date:"d/m/Y" }})</h2>
+        {% if final_evaluation.results.all %}
+        <div class="tracking-detail-table" role="region" aria-label="Evaluación de seguimiento" tabindex="0">
+            <table class="exercise-table" style="margin-bottom: var(--space-3);">
+            <thead><tr><th scope="col">Prueba</th><th scope="col">Valor</th><th scope="col">Unidad</th></tr></thead>
+            <tbody>
+                {% for r in final_evaluation.results.all %}
+                <tr><td>{{ r.test_name }}</td><td>{{ r.value }}</td><td>{{ r.unit }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% endif %}
+        {% if final_evaluation.observations %}<p><strong>Observaciones:</strong> {{ final_evaluation.observations }}</p>{% endif %}
+    </section>
+
+    <!-- Comparación -->
+    {% if comparison %}
+    <section class="card-section">
+        <h2>Comparación: Inicial vs Seguimiento</h2>
+        {% if comparison|length > 0 %}
+        <div class="tracking-detail-table" role="region" aria-label="Comparación de evaluaciones" tabindex="0">
+        <table class="exercise-table">
+            <thead>
+                <tr>
+                    <th scope="col">Indicador</th>
+                    <th scope="col">Inicial</th>
+                    <th scope="col">Actual</th>
+                    <th scope="col">Diferencia</th>
+                    <th scope="col">Variación %</th>
+                    <th scope="col">Interpretación</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in comparison %}
+                <tr>
+                    <td>{{ c.test_name }}</td>
+                    <td>{{ c.initial_value }} {{ c.initial_unit }}</td>
+                    <td>{{ c.final_value }} {{ c.final_unit }}</td>
+                    <td>{% if c.comparable %}{{ c.difference }}{% else %}—{% endif %}</td>
+                    <td>{% if c.pct_change is not None %}{{ c.pct_change }}%{% else %}—{% endif %}</td>
+                    <td>
+                        {% if c.comparable %}
+                        <span style="color: var(--color-text);">{{ c.interpretation }}</span>
+                        {% else %}
+                        <span style="color: var(--color-text-muted); font-style: italic;">{{ c.interpretation }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        <p class="note" style="margin-top: var(--space-3);">
+            <strong>Nota:</strong> La interpretación muestra el cambio matemático. La valoración de si representa una mejora depende del objetivo del usuario y criterio del entrenador.
+        </p>
+        {% else %}
+        <p class="note">No hay indicadores comparables entre ambas evaluaciones.</p>
+        {% endif %}
+    </section>
+    {% endif %}
+    {% endif %}
+
+    <!-- Decisión registrada -->
+    {% if decision %}
+    <section class="card-section" style="border-color: var(--color-accent);">
+        <h2>Decisión del entrenador</h2>
+        <ul class="data-list">
+            <li><span class="label">Decisión</span><span class="value"><strong>{{ decision.get_decision_display }}</strong></span></li>
+            <li><span class="label">Fecha</span><span class="value">{{ decision.decided_at|date:"d/m/Y H:i" }}</span></li>
+            <li><span class="label">Motivo</span><span class="value">{{ decision.reason }}</span></li>
+            <li><span class="label">Rutina anterior</span><span class="value">{{ decision.previous_routine.name }}</span></li>
+            {% if decision.new_routine %}
+            <li><span class="label">Nueva rutina</span><span class="value">{{ decision.new_routine.name }}</span></li>
+            {% endif %}
+            {% if decision.new_knn_recommendation_requested %}
+            <li><span class="label">Nueva recomendación KNN</span><span class="value">Solicitada</span></li>
+            {% endif %}
+        </ul>
+    </section>
+    {% endif %}
+</div>
+
+<!-- Acciones del entrenador -->
+{% if is_trainer_view %}
+<div class="card-section" style="margin-top: var(--space-6);">
+    <h2>Acciones disponibles</h2>
+    <div class="actions" style="justify-content: flex-start; flex-wrap: wrap;">
+        {% if can_record_progress %}
+        <a href="{% url 'tracking:progress_create' tracking.pk %}" class="btn">+ Registrar progreso</a>
+        {% endif %}
+        {% if can_create_evaluation %}
+        <a href="{% url 'tracking:evaluation_create' tracking.pk %}" class="btn btn-secondary">+ Registrar evaluación de seguimiento</a>
+        {% endif %}
+        {% if can_decide %}
+        <a href="{% url 'tracking:decision_create' tracking.pk %}" class="btn" style="background: var(--color-accent);">Registrar decisión</a>
+        {% endif %}
+        {% if decision and decision.decision == 'MANTENER' %}
+        <a href="{% url 'tracking:new_period' tracking.pk %}" class="btn btn-secondary">+ Nuevo periodo (mantener rutina)</a>
+        {% endif %}
+        <a href="{% url 'profiles:client_detail' tracking.user.username %}" class="btn btn-secondary">Ver perfil del cliente</a>
+    </div>
+</div>
+{% endif %}
+
+<div class="actions" style="margin-top: var(--space-6);">
+    <a class="btn btn-secondary" href="{% url 'tracking:list' %}">Volver al listado</a>
+</div>
+
+</div>
+
+<style>
+/* Timeline styles */
+.tracking-workflow-detail .timeline  {
+    position: relative;
+    padding-left: 2rem;
+}
+.tracking-workflow-detail .timeline::before  {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--color-border);
+}
+.tracking-workflow-detail .timeline-item  {
+    position: relative;
+    padding-bottom: var(--space-6);
+}
+.tracking-workflow-detail .timeline-item:last-child  {
+    padding-bottom: 0;
+}
+.tracking-workflow-detail .timeline-marker  {
+    position: absolute;
+    left: -2rem;
+    top: 0;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 3px solid var(--color-surface);
+    z-index: 1;
+}
+.tracking-workflow-detail .timeline-marker--initial  { background: var(--color-info); border-color: var(--color-info); }
+.tracking-workflow-detail .timeline-marker--knn  { background: var(--color-accent); border-color: var(--color-accent); }
+.tracking-workflow-detail .timeline-marker--assignment  { background: var(--color-success); border-color: var(--color-success); }
+.tracking-workflow-detail .timeline-marker--start  { background: var(--color-warning); border-color: var(--color-warning); }
+.tracking-workflow-detail .timeline-marker--progress  { background: var(--color-accent); border-color: var(--color-accent); }
+.tracking-workflow-detail .timeline-marker--evaluation  { background: var(--color-info); border-color: var(--color-info); }
+.tracking-workflow-detail .timeline-marker--decision  { background: var(--color-danger); border-color: var(--color-danger); }
+.tracking-workflow-detail .timeline-content  { padding-left: var(--space-3); }
+.tracking-workflow-detail .timeline-label  { font-weight: var(--weight-bold); color: var(--color-text); }
+.tracking-workflow-detail .timeline-date  { font-size: var(--text-xs); color: var(--color-text-muted); }
+.tracking-workflow-detail .timeline-details  { font-size: var(--text-sm); color: var(--color-text); margin-top: var(--space-1); }
+.tracking-workflow-detail .timeline-notes  { font-size: var(--text-sm); color: var(--color-text-muted); font-style: italic; margin-top: var(--space-1); padding-left: var(--space-3); border-left: 2px solid var(--color-border); }
+.tracking-workflow-detail .timeline-item--pending .timeline-marker  { background: var(--color-surface-muted); border-color: var(--color-border); opacity: 0.5; }
+.tracking-workflow-detail .timeline-item--pending .timeline-label  { color: var(--color-text-muted); }
+.tracking-workflow-detail .timeline-item--progress .timeline-marker  { width: 12px; height: 12px; left: -1.875rem; }
+
+/* Status warning */
+.tracking-workflow-detail .status-warning {
+    border: 1px solid var(--color-warning-border);
+    color: var(--color-warning);
+    background-color: var(--color-warning-bg);
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Inicializar gráficos de evolución
+    {% for evo in progress_evolution %}
+    const ctx{{ forloop.counter }} = document.getElementById('chart-{{ forloop.counter }}');
+    if (ctx{{ forloop.counter }}) {
+        new Chart(ctx{{ forloop.counter }}, {
+            type: 'line',
+            data: {
+                labels: {{ evo.chart_data.labels|safe }},
+                datasets: [{
+                    label: '{{ evo.indicator }} ({{ evo.unit }})',
+                    data: {{ evo.chart_data.values|safe }},
+                    borderColor: 'var(--color-accent)',
+                    backgroundColor: 'rgba(225, 29, 46, 0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    pointBackgroundColor: 'var(--color-accent)',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'var(--color-sidebar)',
+                        titleColor: 'var(--color-text-on-dark)',
+                        bodyColor: 'var(--color-text-on-dark)',
+                        borderColor: 'var(--color-sidebar-border)',
+                        borderWidth: 1,
+                        padding: 10,
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' + context.raw + ' {{ evo.unit }}';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: 'var(--color-text-muted)', font: { size: 10 } }
+                    },
+                    y: {
+                        grid: { color: 'var(--color-border)' },
+                        ticks: { color: 'var(--color-text-muted)', font: { size: 10 } },
+                        beginAtZero: false
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                }
+            }
+        });
+    }
+    {% endfor %}
+});
+</script>
+{% endblock %}

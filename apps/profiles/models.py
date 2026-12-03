@@ -152,13 +152,16 @@ class PhysicalData(models.Model):
         decimal_places=2,
     )
 
-    bmi = models.DecimalField(
-        _("IMC"),
-        max_digits=4,
-        decimal_places=2,
-        editable=False,
-        help_text=_("Calculado automáticamente a partir de peso y altura."),
-    )
+    @property
+    def bmi(self) -> Decimal | None:
+        """Propiedad calculada: IMC a partir de peso y altura.
+
+        Devuelve el IMC redondeado a dos decimales calculated from weight_kg and height_cm.
+        Devuelve None si falta alguno de los datos de entrada.
+        """
+        if not self.weight_kg or not self.height_cm:
+            return None
+        return self.calculate_bmi(self.weight_kg, self.height_cm)
 
     waist_circumference_cm = models.DecimalField(
         _("circunferencia de cintura (cm)"),
@@ -207,7 +210,6 @@ class PhysicalData(models.Model):
             )
 
     def save(self, *args, **kwargs):
-        self.bmi = self.calculate_bmi(self.weight_kg, self.height_cm)
         super().save(*args, **kwargs)
 
     # Clasificación del IMC (rango: etiqueta, clase CSS)

@@ -4,11 +4,12 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.models import CustomUser
 from apps.exercises.models import Exercise
 
-from .models import Routine, RoutineExercise, RoutineSession, UserRoutineAssignment
+from .models import PersonalizedRoutinePlan, Routine, RoutineExercise, RoutineSession, UserRoutineAssignment
 
 
 def make_user(username, role, password="testpass123"):
@@ -41,6 +42,76 @@ def formset_payload(*rows):
             data[f"routine_exercises-{i}-duration_seconds"] = str(duration)
         data[f"routine_exercises-{i}-rest_seconds"] = str(rest)
     return data
+
+
+class RoutineListFiltersTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.trainer = CustomUser.objects.create(username="coach", role="ENTRENADOR")
+        cls.athlete = CustomUser.objects.create(username="athlete", role="USUARIO")
+        cls.active = Routine.objects.create(
+            name="Fuerza inicial", description="Trabajo de empuje horizontal",
+            goal="GANANCIA_MUSCULAR", level="PRINCIPIANTE",
+        )
+        cls.inactive = Routine.objects.create(
+            name="Fuerza anterior", goal="MANTENIMIENTO", level="INTERMEDIO",
+            is_active=False,
+        )
+
+    def setUp(self):
+        self.url = reverse("routines:list")
+        self.client.force_login(self.trainer)
+
+    def test_partial_case_insensitive_search_by_name_and_description(self):
+        for term in ("FUERZA    INI", "EMPUJE  HORIZ"):
+            with self.subTest(term=term):
+                response = self.client.get(self.url, {"search": term})
+                self.assertEqual(list(response.context["routines"]), [self.active])
+                self.assertContains(response, "Limpiar filtros")
+        self.assertContains(response, 'value="EMPUJE  HORIZ"')
+
+    def test_choices_and_combined_filters(self):
+        for filters, expected in (
+            ({"goal": "GANANCIA_MUSCULAR"}, self.active),
+            ({"level": "INTERMEDIO"}, self.inactive),
+            ({"status": "inactive"}, self.inactive),
+            ({"status": "active", "goal": "GANANCIA_MUSCULAR",
+              "level": "PRINCIPIANTE", "search": "empuje"}, self.active),
+        ):
+            with self.subTest(filters=filters):
+                response = self.client.get(self.url, filters)
+                self.assertEqual(list(response.context["routines"]), [expected])
+
+    def test_invalid_filters_and_empty_states(self):
+        for field in ("goal", "level", "status"):
+            with self.subTest(field=field):
+                response = self.client.get(self.url, {field: "invalid"})
+                self.assertIn(field, response.context["filter_form"].errors)
+                self.assertContains(response, "Corrige los filtros señalados")
+        response = self.client.get(self.url, {"search": "inexistente"})
+        self.assertContains(response, "No se encontraron rutinas")
+        response = self.client.get(self.url, {"search": "   "})
+        self.assertEqual(list(response.context["routines"]), [self.inactive, self.active])
+        self.assertNotContains(response, "Limpiar filtros")
+
+    def test_visibility_and_row_actions_are_preserved(self):
+        filters = {"search": "fuerza"}
+        response = self.client.get(self.url, filters)
+        self.assertContains(response, reverse("routines:create"))
+        for name in ("detail", "update", "delete"):
+            self.assertContains(response, reverse(f"routines:{name}", args=[self.active.pk]))
+        self.client.force_login(self.athlete)
+        response = self.client.get(self.url, filters)
+        self.assertEqual(list(response.context["routines"]), [self.active])
+        self.assertContains(response, reverse("routines:detail", args=[self.active.pk]))
+        self.assertNotContains(response, reverse("routines:create"))
+        for name in ("update", "delete"):
+            self.assertNotContains(response, reverse(f"routines:{name}", args=[self.active.pk]))
+        response = self.client.get(self.url, {"status": "inactive"})
+        self.assertEqual(list(response.context["routines"]), [])
+        self.assertNotContains(response, self.inactive.name)
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url, filters).status_code, 302)
 
 
 class RoutineCrudTests(TestCase):
@@ -1024,6 +1095,80 @@ class UserRoutineAssignmentHistoryTests(TestCase):
         old.refresh_from_db()
         self.assertEqual(old.status, "FINALIZADA")
         self.assertEqual(UserRoutineAssignment.objects.count(), 2)
+
+
+class AssignmentListFiltersTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.trainer = CustomUser.objects.create(username="coach", role="ENTRENADOR")
+        cls.other_trainer = CustomUser.objects.create(username="other-coach", role="ENTRENADOR")
+        cls.client_user = CustomUser.objects.create(
+            username="am_rivera", first_name="Ana María", last_name="Rivera Soto",
+            email="ana.fuerza@example.com", role="USUARIO",
+        )
+        cls.other_user = CustomUser.objects.create(username="bruno", role="USUARIO")
+        routine = Routine.objects.create(name="Fuerza inicial", days_per_week=3)
+        cls.personalized = UserRoutineAssignment.objects.create(
+            user=cls.client_user, trainer=cls.trainer, routine=routine,
+            start_date="2026-10-01", end_date="2026-10-31", status="FINALIZADA",
+        )
+        cls.traditional = UserRoutineAssignment.objects.create(
+            user=cls.other_user, trainer=cls.other_trainer, routine=routine,
+            start_date="2026-11-01", status="ASIGNADA",
+        )
+        PersonalizedRoutinePlan.objects.create(
+            client=cls.client_user, trainer=cls.trainer, base_routine=routine,
+            assignment=cls.personalized, status=PersonalizedRoutinePlan.Status.ASSIGNED,
+            approved_by=cls.trainer, approved_at=timezone.now(), content={"sessions": []},
+        )
+
+    def setUp(self):
+        self.url = reverse("routines:assignment_list")
+        self.client.force_login(self.trainer)
+
+    def test_search_matches_name_full_name_username_email_and_routine(self):
+        for query in ("aNa", "RivER", "Ana María   Rivera Soto", "M_RIV", "FUERZA@EXAMPLE"):
+            with self.subTest(query=query):
+                response = self.client.get(self.url, {"search": query})
+                self.assertEqual(list(response.context["assignments"]), [self.personalized])
+                self.assertContains(response, "Limpiar filtros")
+        response = self.client.get(self.url, {"search": "  FUERZA    inicial  "})
+        self.assertEqual(list(response.context["assignments"]), [self.traditional, self.personalized])
+        for assignment in (self.traditional, self.personalized):
+            for name in ("assignment_detail", "assignment_update"):
+                self.assertContains(response, reverse(f"routines:{name}", args=[assignment.pk]))
+
+    def test_status_and_exact_dates_combine_with_search(self):
+        for filters in (
+            {"status": "FINALIZADA"}, {"start_date": "2026-10-01"}, {"end_date": "2026-10-31"},
+            {"search": "FUERZA", "status": "FINALIZADA",
+             "start_date": "2026-10-01", "end_date": "2026-10-31"},
+        ):
+            with self.subTest(filters=filters):
+                response = self.client.get(self.url, filters)
+                self.assertEqual(list(response.context["assignments"]), [self.personalized])
+
+    def test_invalid_filters_show_errors_and_no_match_has_its_own_message(self):
+        for field, value in (("start_date", "2026-02-31"), ("end_date", "texto"), ("status", "OTRO")):
+            with self.subTest(field=field):
+                response = self.client.get(self.url, {field: value})
+                self.assertIn(field, response.context["filter_form"].errors)
+                self.assertContains(response, "Corrige los filtros señalados")
+                self.assertContains(response, "Limpiar filtros")
+        response = self.client.get(self.url, {"search": "inexistente"})
+        self.assertContains(response, "No se encontraron asignaciones con los filtros actuales.")
+
+    def test_blank_search_and_role_visibility_remain_unchanged(self):
+        response = self.client.get(self.url, {"search": "  "})
+        self.assertEqual(list(response.context["assignments"]), [self.traditional, self.personalized])
+        self.assertNotContains(response, "Limpiar filtros")
+        self.client.force_login(self.client_user)
+        response = self.client.get(self.url, {"search": "fuerza"})
+        self.assertEqual(list(response.context["assignments"]), [self.personalized])
+        self.assertNotContains(response, reverse("routines:assignment_update", args=[self.personalized.pk]))
+        self.assertEqual(list(self.client.get(self.url, {"search": "bruno"}).context["assignments"]), [])
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url, {"search": "bruno"}).status_code, 302)
 
 
 class UserRoutineAssignmentViewTests(TestCase):

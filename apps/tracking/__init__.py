@@ -1,0 +1,1 @@
+"""App de seguimiento y evolución del entrenamiento de Zpasio."""

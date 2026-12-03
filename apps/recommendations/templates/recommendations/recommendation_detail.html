@@ -9,11 +9,25 @@
     <span class="role-tag">{{ client.get_role_display }}</span>
 </div>
 
+{% if saved_drafts %}
+<section class="card-section">
+    <h3>Borradores personalizados</h3>
+    <ul>
+        {% for draft in saved_drafts %}
+        <li><a href="{% url 'recommendations:personalized_plan_detail' draft.pk %}">{{ draft.content.context.routine_name }} · {{ draft.created_at|date:"d/m/Y H:i" }}</a></li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+{% if personalization_warning %}
+    <p class="alert alert-warning"><strong>Propuesta personalizada no disponible.</strong> {{ personalization_warning }}</p>
+{% endif %}
+
 {% if result.success %}
-    <div class="alert alert-warning" style="margin-bottom: 1.5rem;">
-        <strong>AVISO:</strong> Esta recomendación corresponde a un prototipo experimental basado
-        actualmente en datos sintéticos y no representa todavía una validación
-        con datos históricos reales del Gimnasio Zpasio.
+    <div class="alert alert-info" style="margin-bottom: 1.5rem;">
+        <strong>Recomendación KNN: prototipo experimental</strong><br>
+        <small>Basado en datos sintéticos. Para validación con datos reales del gimnasio.</small>
     </div>
 
     <div class="card-section">
@@ -26,7 +40,7 @@
     <div class="card-section">
         <h3>Detalles de la predicción</h3>
         <ul class="data-list">
-            <li><span class="label">Vecinos analizados (K)</span><span class="value">{{ result.neighbors_analyzed }}</span></li>
+            <li><span class="label">Vecinos analizados (K)</span><span class="value">{{ result.k_used }}</span></li>
             <li><span class="label">Vecinos de la clase predicha</span><span class="value">{{ result.cases }}</span></li>
             <li><span class="label">Distancia promedio a vecinos de la clase</span><span class="value">{% if result.cases == 0 %}Sin vecinos{% else %}{{ result.avg_distance|default:"-"|floatformat:4 }}{% endif %}</span></li>
         </ul>
@@ -60,14 +74,135 @@
         {% endif %}
     </div>
 
+    {% if result.model_metrics_shown and result.model_metrics %}
     <div class="card-section">
-        <h3>Acciones</h3>
+        <h3>Rendimiento del modelo KNN</h3>
+        <div class="metricas-modelo">
+            <p>Modelo: {{ result.model_metrics.model_version }} (dataset de {{ result.model_metrics.dataset_size }} registros)</p>
+            <table class="exercise-table">
+                <thead>
+                    <tr>
+                        <th>Métrica</th>
+                        <th>Valor</th>
+                        <th>%</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Accuracy</td>
+                        <td>{{ result.model_metrics.accuracy|floatformat:4 }}</td>
+                        <td>{{ result.model_metrics.accuracy_pct }}%</td>
+                    </tr>
+                    <tr>
+                        <td>Precision</td>
+                        <td>{{ result.model_metrics.precision|floatformat:4 }}</td>
+                        <td>{{ result.model_metrics.precision_pct }}%</td>
+                    </tr>
+                    <tr>
+                        <td>Recall</td>
+                        <td>{{ result.model_metrics.recall|floatformat:4 }}</td>
+                        <td>{{ result.model_metrics.recall_pct }}%</td>
+                    </tr>
+                    <tr>
+                        <td>F1-score</td>
+                        <td>{{ result.model_metrics.f1_score|floatformat:4 }}</td>
+                        <td>{{ result.model_metrics.f1_score_pct }}%</td>
+                    </tr>
+                    <tr>
+                        <td>Balanced Accuracy</td>
+                        <td>{{ result.model_metrics.balanced_accuracy|floatformat:4 }}</td>
+                        <td>{{ result.model_metrics.balanced_accuracy_pct }}%</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="note"> Métricas evaluadas sobre conjunto de prueba separado (20% de los datos, validación reproducible).</p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if personalization %}
+    <div class="card-section">
+        <h3>Crear propuesta personalizada</h3>
+        <p>Guarda la propuesta como borrador para revisar las sesiones antes de aprobar y asignar. Las series, repeticiones, tiempos y descansos provienen del catálogo.</p>
+        <p>
+            Plantilla: {{ personalization.base_days }} días por semana,
+            {{ personalization.base_minutes }} minutos estimados por sesión.
+            Disponibilidad: {{ personalization.available_days|default_if_none:"sin dato" }} días,
+            {{ personalization.available_minutes|default_if_none:"sin dato" }} minutos por sesión.
+        </p>
+        {% if personalization.warnings %}
+        <div class="alert alert-warning">
+            <strong>{% if personalization.sessions %}Advertencias para la revisión{% else %}Propuesta personalizada bloqueada{% endif %}</strong>
+            <ul>
+                {% for warning in personalization.warnings %}
+                <li>{{ warning }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        {% if personalization.omitted %}
+        <h4>Ejercicios excluidos de la propuesta</h4>
+        <ul>
+            {% for item in personalization.omitted %}
+            <li>{{ item.block }} · {{ item.row.exercise.name }} · {{ item.reason }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% if substitution_review_token %}
+        <div class="actions">
+            <a class="btn btn-secondary" href="{% url 'recommendations:substitution_review' client.username %}?token={{ substitution_review_token|urlencode }}">Revisar sustituciones de Full Body</a>
+        </div>
+        {% endif %}
+        <details>
+            <summary>Ver bloques y ejercicios de la plantilla original</summary>
+            {% for block in personalization.base_blocks %}
+            <h4>{{ block.name }}</h4>
+            <ul>
+                {% for row in block.exercises %}
+                <li>{{ row.exercise.name }} · {{ row.sets }} series de {% if row.repetitions != None %}{{ row.repetitions }} repeticiones{% else %}{{ row.duration_seconds }} s{% endif %} · {{ row.rest_seconds }} s de descanso</li>
+                {% empty %}
+                <li>Bloque sin ejercicios.</li>
+                {% endfor %}
+            </ul>
+            {% endfor %}
+        </details>
+        {% if personalization.sessions %}
+        <h4>Propuesta de {{ personalization.sessions|length }} sesiones por semana</h4>
+        <ol>
+            {% for block in personalization.sessions %}
+            <li>
+                <strong>{{ block.name }}</strong>
+                <ul>
+                    {% for row in block.exercises %}
+                    <li>{{ row.exercise.name }} · {{ row.sets }} series de {% if row.repetitions != None %}{{ row.repetitions }} repeticiones{% else %}{{ row.duration_seconds }} s{% endif %} · {{ row.rest_seconds }} s de descanso</li>
+                    {% endfor %}
+                </ul>
+            </li>
+            {% endfor %}
+        </ol>
+        {% if preview_token %}
+        <form class="actions" method="post" action="{% url 'recommendations:personalized_plan_save' client.username %}">
+            {% csrf_token %}
+            <input type="hidden" name="preview_token" value="{{ preview_token }}">
+            <button type="submit" class="btn">Guardar propuesta personalizada</button>
+        </form>
+        {% endif %}
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card-section">
+        <h3>Asignación directa del catálogo</h3>
+        <p>Esta opción asigna la rutina base sin adaptaciones individuales.</p>
+        {% if personalization_warning or personalization and not personalization.sessions %}
+        <p class="alert alert-warning">La propuesta personalizada no está disponible. Si continúas, revisa los ejercicios y la disponibilidad del cliente antes de usar la rutina del catálogo.</p>
+        {% endif %}
         <div class="actions">
             {% if result.success and matched_routine %}
-                <a class="btn" href="{% url 'routines:detail' matched_routine.pk %}">Ver rutina</a>
-                <a class="btn" href="{% url 'routines:assignment_create' client.username %}?routine={{ matched_routine.pk }}">Asignar esta rutina</a>
+                <a class="btn btn-secondary" href="{% url 'routines:detail' matched_routine.pk %}">Ver rutina</a>
+                <a class="btn btn-secondary" href="{% url 'routines:assignment_create' client.username %}?routine={{ matched_routine.pk }}">Asignar rutina del catálogo</a>
             {% elif result.success %}
-                <a class="btn" href="{% url 'routines:assignment_create' client.username %}">Asignar rutina</a>
+                <a class="btn btn-secondary" href="{% url 'routines:assignment_create' client.username %}">Asignar rutina del catálogo</a>
             {% endif %}
             <a class="btn btn-secondary" href="{% url 'profiles:client_detail' client.username %}">Volver al perfil</a>
         </div>

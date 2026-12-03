@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} — Zpasio{% endblock %}
+
+{% block content %}
+<div class="tracking-workflow-page tracking-workflow-editor tracking-review-page">
+<header class="tracking-workflow-heading">
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">Seguimiento: {{ tracking.assignment.routine.name }} → {{ tracking.user.full_name|default:tracking.user.username }}</p>
+</header>
+    <form method="post" class="form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {{ form.previous_routine.errors }}
+        <h2>Evaluación y decisión</h2>
+
+        <div class="form-row">
+            {{ form.final_evaluation.label_tag }}
+            {{ form.final_evaluation }}
+            {% if form.final_evaluation.help_text %}<div id="{{ form.final_evaluation.auto_id }}_helptext" class="help-text">{{ form.final_evaluation.help_text }}</div>{% endif %}
+            {{ form.final_evaluation.errors }}
+        </div>
+
+        <div class="form-row">
+            {{ form.decision.label_tag }}
+            {{ form.decision }}
+            {% if form.decision.help_text %}<div id="{{ form.decision.auto_id }}_helptext" class="help-text">{{ form.decision.help_text }}</div>{% endif %}
+            {{ form.decision.errors }}
+        </div>
+
+        <div class="form-row">
+            {{ form.reason.label_tag }}
+            {{ form.reason }}
+            {% if form.reason.help_text %}<div id="{{ form.reason.auto_id }}_helptext" class="help-text">{{ form.reason.help_text }}</div>{% endif %}
+            {{ form.reason.errors }}
+        </div>
+
+        <h2 class="tracking-review-section-title">Rutina y recomendación</h2>
+        <div class="form-row" id="new-routine-field" style="display: none;">
+            {{ form.new_routine.label_tag }}
+            {{ form.new_routine }}
+            {% if form.new_routine.help_text %}<div id="{{ form.new_routine.auto_id }}_helptext" class="help-text">{{ form.new_routine.help_text }}</div>{% endif %}
+            {{ form.new_routine.errors }}
+        </div>
+
+        <div class="form-row tracking-review-option">
+            <label>
+                {{ form.new_knn_recommendation_requested }}
+                {{ form.new_knn_recommendation_requested.label }}
+            </label>
+            {% if form.new_knn_recommendation_requested.help_text %}<div id="{{ form.new_knn_recommendation_requested.auto_id }}_helptext" class="help-text">{{ form.new_knn_recommendation_requested.help_text }}</div>{% endif %}
+            {{ form.new_knn_recommendation_requested.errors }}
+        </div>
+
+        <div class="actions">
+            <button type="submit" class="btn">Registrar decisión</button>
+            <a href="{% url 'tracking:detail' tracking.pk %}" class="btn btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const decisionSelect = document.getElementById('id_decision');
+    const newRoutineField = document.getElementById('new-routine-field');
+    
+    function toggleNewRoutine() {
+        if (decisionSelect.value === 'AJUSTAR') {
+            newRoutineField.style.display = 'block';
+            newRoutineField.querySelector('select').required = true;
+        } else {
+            newRoutineField.style.display = 'none';
+            newRoutineField.querySelector('select').required = false;
+        }
+    }
+    
+    decisionSelect.addEventListener('change', toggleNewRoutine);
+    toggleNewRoutine();
+});
+</script>
+{% endblock %}

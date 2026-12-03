@@ -1,24 +1,30 @@
 {% extends "base.html" %}
 
-{% block title %}Eliminar rutina — Zpasio{% endblock %}
+{% block title %}Desactivar rutina — Zpasio{% endblock %}
 
 {% block content %}
-<h2 class="page-title">Eliminar rutina</h2>
+<div class="routine-visual-page routine-narrow">
+<header class="assignment-list-heading">
+    <h1 class="page-title">Desactivar rutina</h1>
+</header>
 
 <div class="card-stack">
     <div class="card-section">
-        <p style="text-align: center;">
-            ¿Está seguro de que desea eliminar la rutina
+        <div class="alert alert-error">
+        <p>
+            ¿Está seguro de que desea desactivar la rutina
             <strong>«{{ routine.name }}»</strong>?
         </p>
         <p class="note">La rutina se desactivará y dejará de mostrarse. No se borrarán los datos.</p>
+        </div>
         <form method="post">
             {% csrf_token %}
             <div class="actions">
-                <button class="btn" type="submit" name="confirm" value="1">Confirmar</button>
+                <button class="btn routine-danger-button" type="submit" name="confirm" value="1">Desactivar rutina</button>
                 <button class="btn btn-secondary" type="submit" name="cancel" value="1">Cancelar</button>
             </div>
         </form>
     </div>
+</div>
 </div>
 {% endblock %}

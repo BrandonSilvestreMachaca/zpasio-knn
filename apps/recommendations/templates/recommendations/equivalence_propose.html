@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Proponer equivalencia de Full Body — Zpasio{% endblock %}
+{% block content %}
+<div class="routine-visual-page">
+    <div class="card-stack">
+        <header class="assignment-list-heading">
+            <h1 class="page-title">{% if previous %}Proponer nueva versión{% else %}Proponer equivalencia de Full Body{% endif %}</h1>
+            <p class="page-subtitle">La propuesta se registra como pendiente de autorización.</p>
+        </header>
+        {% if pair_form %}
+        <form method="get" class="form">
+            <h2>Elegir los ejercicios</h2>
+            {{ pair_form.as_p }}
+            <div class="actions"><button class="btn" type="submit">Revisar pareja</button></div>
+        </form>
+        {% endif %}
+        {% if form %}
+        <section class="card-section">
+            <h2>{{ slot.routine.name }} · {{ slot.session.name|default:"Sin sesión" }} · Puesto {{ slot.order }}</h2>
+            <ul class="data-list">
+                <li><span class="label">Original</span><span class="value">{{ slot.exercise.name }} · {{ slot.exercise.get_muscle_group_display }} · {{ slot.exercise.get_difficulty_display }}</span></li>
+                <li><span class="label">Sustituto propuesto</span><span class="value">{{ substitute.name }} · {{ substitute.get_muscle_group_display }} · {{ substitute.get_difficulty_display }}</span></li>
+                <li><span class="label">Prescripción del puesto</span><span class="value">{{ slot.sets }} series × {% if slot.repetitions is not None %}{{ slot.repetitions }} repeticiones{% else %}{{ slot.duration_seconds }} s{% endif %} · Descanso {{ slot.rest_seconds }} s</span></li>
+            </ul>
+            <p class="note">Justifica qué función conserva la variante. Compartir grupo muscular no demuestra equivalencia.</p>
+        </section>
+        <form method="post" class="form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="actions"><button class="btn" type="submit">Registrar propuesta pendiente</button></div>
+        </form>
+        {% endif %}
+        <div class="actions"><a class="btn btn-secondary" href="{% url 'recommendations:equivalence_list' %}">Volver a equivalencias</a></div>
+    </div>
+</div>
+{% endblock %}

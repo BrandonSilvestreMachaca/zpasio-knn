@@ -3,34 +3,81 @@
 {% block title %}Mis evaluaciones — Zpasio{% endblock %}
 
 {% block content %}
-<h2 class="page-title">Mis evaluaciones físicas</h2>
-<p class="page-subtitle">Historial de evaluaciones registradas por tu entrenador.</p>
+<div class="assessment-visual-page assessment-list-page">
+    <nav class="profile-pilot-breadcrumb" aria-label="Ruta de navegación">
+        <a href="{% url 'profiles:detail' %}">Mi perfil</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Mis evaluaciones</span>
+    </nav>
 
-{% if evaluations %}
-<div class="card-section" style="max-width: 720px;">
-    <table class="exercise-table">
-        <thead>
-            <tr><th>Fecha</th><th>Tipo</th><th>Entrenador</th><th>Acción</th></tr>
-        </thead>
-        <tbody>
-            {% for evaluation in evaluations %}
-            <tr>
-                <td>{{ evaluation.conducted_at|date:"d/m/Y" }}</td>
-                <td>{{ evaluation.get_evaluation_type_display }}</td>
-                <td>{{ evaluation.trainer.username }}</td>
-                <td class="exercise-actions">
-                    <a href="{% url 'assessments:detail' evaluation.pk %}">Ver</a>
-                </td>
-            </tr>
+    <header class="assignment-list-heading">
+        <span class="assessment-heading-icon">{% include "profiles/pilot_icon.html" with icon="pulse" only %}</span>
+        <div class="assessment-list-intro">
+            <h1 id="assessment-page-title" class="page-title">Mis evaluaciones</h1>
+            <p class="page-subtitle">Consulta tu historial de evaluaciones físicas y los resultados de cada registro.</p>
+        </div>
+        <a class="btn btn-secondary" href="{% url 'profiles:detail' %}">Volver al perfil</a>
+    </header>
+
+    <section class="card-section assessment-card" aria-labelledby="assessment-filters-title">
+        <h2 id="assessment-filters-title">Filtros</h2>
+        <form action="{% url 'assessments:list' %}" method="get" class="evaluation-list-filters" role="search" aria-label="Buscar evaluaciones" novalidate>
+            {% for field in filter_form %}
+            <div class="evaluation-list-filter">
+                {{ field.label_tag }}
+                {{ field }}
+                {{ field.errors }}
+            </div>
             {% endfor %}
-        </tbody>
-    </table>
-</div>
-{% else %}
-<p class="note">Todavía no tenés evaluaciones registradas.</p>
-{% endif %}
+            <div class="actions">
+                <button type="submit" class="btn">Buscar</button>
+                {% if has_filters or filter_form.errors %}
+                <a href="{% url 'assessments:list' %}" class="btn btn-secondary">Limpiar filtros</a>
+                {% endif %}
+            </div>
+        </form>
+        {% if filter_form.errors %}
+        <p class="note assessment-filter-feedback">Corrige los filtros señalados para ver las evaluaciones.</p>
+        {% endif %}
+    </section>
 
-<div class="actions">
-    <a class="btn btn-secondary" href="{% url 'profiles:detail' %}">Volver al perfil</a>
+    {% if not filter_form.errors %}
+    <section class="card-section assessment-card" aria-labelledby="assessment-history-title">
+        <h2 id="assessment-history-title">Historial de evaluaciones</h2>
+        {% if evaluations %}
+        <p id="assessment-list-scroll" class="note assessment-scroll-hint">Desplaza la tabla horizontalmente para ver todas las columnas.</p>
+        <div class="assignment-table-scroll" role="region" aria-labelledby="assessment-history-title" aria-describedby="assessment-list-scroll" tabindex="0">
+            <table class="exercise-table" aria-labelledby="assessment-history-title">
+                <thead>
+                    <tr>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col">Entrenador</th>
+                        <th scope="col">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for evaluation in evaluations %}
+                    <tr>
+                        <th scope="row">{{ evaluation.conducted_at|date:"d/m/Y" }}</th>
+                        <td><span class="status-badge assessment-type{% if evaluation.evaluation_type == 'SEGUIMIENTO' %} assessment-type-followup{% elif evaluation.evaluation_type == 'FINAL' %} assessment-type-final{% endif %}">{{ evaluation.get_evaluation_type_display }}</span></td>
+                        <td>{{ evaluation.trainer.username }}</td>
+                        <td>
+                            <div class="assignment-row-actions">
+                                <a href="{% url 'assessments:detail' evaluation.pk %}" aria-label="Ver evaluación {{ evaluation.get_evaluation_type_display }} del {{ evaluation.conducted_at|date:'d/m/Y' }}">Ver</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% elif has_filters %}
+        <p class="note assessment-empty">No se encontraron evaluaciones con los filtros actuales.</p>
+        {% else %}
+        <p class="note assessment-empty">Todavía no tenés evaluaciones registradas.</p>
+        {% endif %}
+    </section>
+    {% endif %}
 </div>
 {% endblock %}

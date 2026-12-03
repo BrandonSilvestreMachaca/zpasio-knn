@@ -1,0 +1,4 @@
+<div class="client-pilot-fact">
+    <dt>{% include "profiles/pilot_icon.html" with icon=icon only %}<span>{{ label }}</span></dt>
+    <dd>{% if value is not None and value != "" %}{{ value }}{% if unit %} {{ unit }}{% endif %}{% else %}No registrado{% endif %}</dd>
+</div>

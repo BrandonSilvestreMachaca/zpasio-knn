@@ -3,13 +3,19 @@
 {% block title %}Editar perfil — Zpasio{% endblock %}
 
 {% block content %}
-<h1 class="page-title">Editar datos personales</h1>
+<div class="profile-visual-page profile-editor">
+<header class="assignment-list-heading">
+    <h1 class="page-title">Editar datos personales</h1>
+</header>
 
 <form method="post" class="form" novalidate>
     {% csrf_token %}
     {{ form.non_field_errors }}
     {{ form.as_p }}
-    <button type="submit" class="btn">Guardar</button>
-    <p class="btn-link"><a href="{% url 'profiles:detail' %}">Cancelar</a></p>
+    <div class="actions">
+        <button type="submit" class="btn">Guardar</button>
+        <a class="btn btn-secondary" href="{% url 'profiles:detail' %}">Cancelar</a>
+    </div>
 </form>
+</div>
 {% endblock %}

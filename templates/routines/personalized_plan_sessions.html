@@ -1,0 +1,21 @@
+<ol>
+    {% for session in sessions %}
+    <li value="{{ session.position }}">
+        <strong>Sesión {{ session.position }} · {{ session.block_name }}</strong>
+        <span class="muted">Bloque {{ session.block_order }}</span>
+        <ul>
+            {% for exercise in session.exercises %}
+            <li>
+                {{ exercise.name }} · {{ exercise.sets }} series
+                {% if exercise.repetitions is not None %}
+                    × {{ exercise.repetitions }} repeticiones
+                {% else %}
+                    × {{ exercise.duration_seconds }} segundos
+                {% endif %}
+                · Descanso: {{ exercise.rest_seconds }} s
+            </li>
+            {% endfor %}
+        </ul>
+    </li>
+    {% endfor %}
+</ol>

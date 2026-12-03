@@ -3,15 +3,20 @@
 {% block title %}Datos físicos — Zpasio{% endblock %}
 
 {% block content %}
-<h1 class="page-title">Editar datos físicos</h1>
+<div class="profile-visual-page profile-editor">
+<header class="assignment-list-heading">
+    <h1 class="page-title">Editar datos físicos</h1>
+</header>
 
 <form method="post" class="form" novalidate>
     {% csrf_token %}
     {{ form.non_field_errors }}
     {{ form.as_p }}
-    <button type="submit" class="btn">Guardar</button>
-    <p class="btn-link"><a href="{% url 'profiles:detail' %}">Cancelar</a></p>
+    <div class="actions">
+        <button type="submit" class="btn">Guardar</button>
+        <a class="btn btn-secondary" href="{% url 'profiles:detail' %}">Cancelar</a>
+    </div>
+    <p class="note">El IMC se calcula automáticamente a partir del peso y la altura.</p>
 </form>
-
-<p class="note">El IMC se calcula automáticamente a partir del peso y la altura.</p>
+</div>
 {% endblock %}

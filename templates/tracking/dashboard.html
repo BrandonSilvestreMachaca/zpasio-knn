@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% load tracking_tags %}
+
+{% block title %}Seguimiento del progreso — Zpasio{% endblock %}
+
+{% block content %}
+<div class="tracking-overview-page tracking-dashboard">
+<header class="assignment-list-heading">
+    <span class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="pulse" only %}</span>
+    <h1 class="page-title">Seguimiento del progreso</h1>
+    <p class="page-subtitle">Panel de control de los periodos de entrenamiento de tus clientes — {{ month_name }}</p>
+</header>
+
+<!-- Tarjetas de indicadores principales -->
+<div class="stats-grid">
+    <section class="stat-card">
+        <div class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="person" only %}</div>
+        <div class="stat-value tracking-stat-accent">{{ stats.usuarios_asignados }}</div>
+        <div class="stat-label">Usuarios asignados</div>
+    </section>
+    
+    <section class="stat-card">
+        <div class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="list" only %}</div>
+        <div class="stat-value tracking-stat-success">{{ stats.seguimientos_activos }}</div>
+        <div class="stat-label">Seguimientos activos</div>
+    </section>
+    
+    <section class="stat-card">
+        <div class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="calendar" only %}</div>
+        <div class="stat-value tracking-stat-warning">{{ stats.evaluaciones_pendientes }}</div>
+        <div class="stat-label">Evaluaciones pendientes</div>
+    </section>
+    
+    <section class="stat-card">
+        <div class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="strength" only %}</div>
+        <div class="stat-value tracking-stat-success">{{ stats.rutinas_mantenidas }}</div>
+        <div class="stat-label">Rutinas mantenidas</div>
+    </section>
+    
+    <section class="stat-card">
+        <div class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="target" only %}</div>
+        <div class="stat-value tracking-stat-info">{{ stats.rutinas_ajustadas }}</div>
+        <div class="stat-label">Rutinas ajustadas</div>
+    </section>
+    
+    <section class="stat-card">
+        <div class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="pulse" only %}</div>
+        <div class="stat-value tracking-stat-danger">{{ stats.requieren_revision }}</div>
+        <div class="stat-label">Requieren revisión</div>
+    </section>
+    
+    <section class="stat-card">
+        <div class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="chart" only %}</div>
+        <div class="stat-value tracking-stat-text">{{ stats.actividad_mes }}</div>
+        <div class="stat-label">Actividad este mes</div>
+    </section>
+</div>
+
+<!-- Accesos rápidos -->
+<div class="quick-actions">
+    <a href="{% url 'tracking:list' %}" class="quick-action-card">
+        <div style="display: flex; align-items: center; gap: var(--space-3);">
+            <span class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="list" only %}</span>
+            <div>
+                <div style="font-weight: var(--weight-bold); color: var(--color-text);">Ver todos los seguimientos</div>
+                <div style="font-size: var(--text-xs); color: var(--color-text-muted);">Listado completo con filtros</div>
+            </div>
+        </div>
+    </a>
+    <a href="{% url 'profiles:client_list' %}" class="quick-action-card">
+        <div style="display: flex; align-items: center; gap: var(--space-3);">
+            <span class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="person" only %}</span>
+            <div>
+                <div style="font-weight: var(--weight-bold); color: var(--color-text);">Gestionar clientes</div>
+                <div style="font-size: var(--text-xs); color: var(--color-text-muted);">Perfiles, datos físicos, asignaciones</div>
+            </div>
+        </div>
+    </a>
+    <a href="{% url 'tracking:monthly_analysis' %}" class="quick-action-card">
+        <div style="display: flex; align-items: center; gap: var(--space-3);">
+            <span class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="chart" only %}</span>
+            <div>
+                <div style="font-weight: var(--weight-bold); color: var(--color-text);">Análisis mensual</div>
+                <div style="font-size: var(--text-xs); color: var(--color-text-muted);">Evolución con 4 gráficos + comparación</div>
+            </div>
+        </div>
+    </a>
+    <a href="{% url 'assessments:list' %}" class="quick-action-card">
+        <div style="display: flex; align-items: center; gap: var(--space-3);">
+            <span class="tracking-overview-icon">{% include "profiles/pilot_icon.html" with icon="calendar" only %}</span>
+            <div>
+                <div style="font-weight: var(--weight-bold); color: var(--color-text);">Evaluaciones pendientes</div>
+                <div style="font-size: var(--text-xs); color: var(--color-text-muted);">Registrar evaluaciones de seguimiento</div>
+            </div>
+        </div>
+    </a>
+</div>
+
+
+
+<!-- Seguimientos vencidos -->
+{% if overdue %}
+<div class="card-section tracking-overdue-card">
+    <h3 style="color: var(--color-danger); margin-top: 0; display: flex; align-items: center; gap: var(--space-2);">
+        {% include "profiles/pilot_icon.html" with icon="clock" only %} Seguimientos con evaluación vencida
+    </h3>
+    <div class="assignment-table-scroll" role="region" aria-label="Seguimientos vencidos" tabindex="0">
+    <table class="exercise-table">
+        <thead>
+            <tr><th scope="col">Cliente</th><th scope="col">Rutina</th><th scope="col">Inicio</th><th scope="col">Fecha prevista</th><th scope="col">Días vencidos</th><th scope="col">Acción</th></tr>
+        </thead>
+        <tbody>
+            {% for t in overdue %}
+            <tr>
+                <td>{{ t.user.full_name|default:t.user.username }}</td>
+                <td>{{ t.assignment.routine.name }}</td>
+                <td>{{ t.start_date|date:"d/m/Y" }}</td>
+                <td>{{ t.expected_evaluation_date|date:"d/m/Y" }}</td>
+                <td><strong style="color: var(--color-danger);">{{ t.overdue_days }}</strong></td>
+                <td class="exercise-actions">
+                    <a href="{% url 'tracking:detail' t.pk %}" class="btn" style="padding: 0.4rem 0.8rem; font-size: var(--text-sm);">Ver</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- Evaluaciones pendientes (acceso directo) -->
+{% with pending_evals=all_trackings|filter_evaluaciones_pendientes %}
+{% if pending_evals %}
+<div class="card-section tracking-pending-card">
+    <h3 style="color: var(--color-warning); margin-top: 0; display: flex; align-items: center; gap: var(--space-2);">
+        {% include "profiles/pilot_icon.html" with icon="calendar" only %} Evaluaciones de seguimiento pendientes
+    </h3>
+    <p style="font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--space-3);">
+        Los siguientes seguimientos han superado su fecha prevista y requieren evaluación:
+    </p>
+    <div class="assignment-table-scroll" role="region" aria-label="Evaluaciones pendientes" tabindex="0">
+    <table class="exercise-table">
+        <thead>
+            <tr><th scope="col">Cliente</th><th scope="col">Rutina</th><th scope="col">Fecha prevista</th><th scope="col">Días vencidos</th><th scope="col">Acción</th></tr>
+        </thead>
+        <tbody>
+            {% for t in pending_evals %}
+            <tr>
+                <td>{{ t.user.full_name|default:t.user.username }}</td>
+                <td>{{ t.assignment.routine.name }}</td>
+                <td>{{ t.expected_evaluation_date|date:"d/m/Y" }}</td>
+                <td><strong style="color: var(--color-warning);">{{ t.overdue_days }}</strong></td>
+                <td class="exercise-actions">
+                    <a href="{% url 'tracking:evaluation_create' t.pk %}" class="btn" style="padding: 0.4rem 0.8rem; font-size: var(--text-sm); background: var(--color-warning);">Evaluar</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- Seguimientos recientes -->
+<div class="card-section">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4); flex-wrap: wrap; gap: var(--space-3);">
+        <h3>Seguimientos recientes</h3>
+        <a class="btn" href="{% url 'tracking:list' %}" style="padding: 0.5rem 1rem; font-size: var(--text-sm);">Ver todos</a>
+    </div>
+    {% if recent_trackings %}
+    <div class="assignment-table-scroll" role="region" aria-label="Seguimientos recientes" tabindex="0">
+    <table class="exercise-table">
+        <thead>
+            <tr><th scope="col">Cliente</th><th scope="col">Rutina</th><th scope="col">Inicio</th><th scope="col">Fecha prevista</th><th scope="col">Estado</th><th scope="col">Progreso</th><th scope="col">Acción</th></tr>
+        </thead>
+        <tbody>
+            {% for t in recent_trackings %}
+            <tr>
+                <td>{{ t.user.full_name|default:t.user.username }}</td>
+                <td>{{ t.assignment.routine.name }}</td>
+                <td>{{ t.start_date|date:"d/m/Y" }}</td>
+                <td>{{ t.expected_evaluation_date|date:"d/m/Y" }}</td>
+                <td>
+                    <span class="status-badge
+                        {% if t.status == 'EN_SEGUIMIENTO' %}status-active{% endif %}
+                        {% if t.status == 'EVALUACION_PENDIENTE' %}status-warning{% endif %}
+                        {% if t.status == 'RUTINA_MANTENIDA' %}tracking-status-maintained{% endif %}
+                        {% if t.status == 'RUTINA_AJUSTADA' %}tracking-status-adjusted{% endif %}
+                        {% if t.status == 'REQUIERE_REVISION' %}tracking-status-review{% endif %}
+                        {% if t.status in 'EVALUADO RUTINA_MANTENIDA RUTINA_AJUSTADA REQUIERE_REVISION' %}status-inactive{% endif %}">
+                        {{ t.get_status_display }}
+                    </span>
+                </td>
+                <td>
+                    {% if t.progress_percentage is not None %}
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <div style="flex: 1; height: 8px; background: var(--color-border); border-radius: var(--radius-full); overflow: hidden;">
+                            <div style="width: {{ t.progress_percentage|floatformat:'-1u' }}%; height: 100%; background: var(--color-accent);"></div>
+                        </div>
+                        <span style="font-size: var(--text-xs); font-weight: var(--weight-medium); min-width: 45px;">{{ t.progress_percentage }}%</span>
+                    </div>
+                    {% else %}
+                    —
+                    {% endif %}
+                </td>
+                <td class="exercise-actions">
+                    <a href="{% url 'tracking:detail' t.pk %}" class="btn" style="padding: 0.4rem 0.8rem; font-size: var(--text-sm);">Ver</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="note tracking-overview-empty">No hay seguimientos registrados todavía.</p>
+    {% endif %}
+</div>
+</div>
+{% endblock %}

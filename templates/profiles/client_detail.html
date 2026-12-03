@@ -3,17 +3,34 @@
 {% block title %}Detalle de cliente — Zpasio{% endblock %}
 
 {% block content %}
-<div class="profile-header">
-    <h2>{{ client.full_name|default:client.username }}</h2>
-    <span class="role-tag">{{ client.get_role_display }}</span>
-</div>
+<div class="profile-visual-page profile-pilot-page">
+<nav class="profile-pilot-breadcrumb" aria-label="Ruta de navegación">
+    <a href="{% url 'profiles:client_list' %}">Clientes</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Ficha del cliente</span>
+</nav>
+<header class="profile-pilot-hero">
+    <span class="profile-pilot-avatar" aria-hidden="true">{% include "profiles/pilot_initials.html" with person=client only %}</span>
+    <div class="profile-pilot-identity">
+        <h1>{{ client.full_name|default:client.username }}</h1>
+        <span class="role-tag">{{ client.get_role_display }}</span>
+    </div>
+    <a class="btn" href="{% url 'profiles:client_list' %}">Volver a la lista</a>
+</header>
 
-<div class="card-stack">
+<dl class="profile-pilot-metrics" aria-label="Resumen del cliente">
+    {% include "profiles/pilot_metric.html" with icon="person" label="Edad" value=profile.age unit="años" hint="Según la fecha de nacimiento" only %}
+    {% include "profiles/pilot_metric.html" with icon="calendar" label="Disponibilidad semanal" value=profile.available_days_per_week unit="días" hint="Días disponibles para entrenar" only %}
+    {% include "profiles/pilot_metric.html" with icon="clock" label="Tiempo por sesión" value=profile.session_time_available_minutes unit="min" hint="Duración disponible para entrenar" only %}
+    {% include "profiles/pilot_metric.html" with icon="pulse" label="IMC" value=physical_data.bmi unit="kg/m²" hint="Índice de masa corporal" only %}
+</dl>
+
+<div class="card-stack profile-overview">
     <div class="card-section">
-        <h3>Datos personales</h3>
+        <h2>Datos personales</h2>
         <ul class="data-list">
             <li><span class="label">Usuario</span><span class="value">{{ client.username }}</span></li>
-            <li><span class="label">Correo</span><span class="value">{{ client.email }}</span></li>
+            <li><span class="label">Correo</span><span class="value">{{ client.email|default:"—" }}</span></li>
             {% if profile %}
                 <li><span class="label">Teléfono</span><span class="value">{{ profile.phone|default:"—" }}</span></li>
                 <li><span class="label">Fecha de nacimiento</span><span class="value">{{ profile.birth_date|default:"—" }}</span></li>
@@ -21,110 +38,119 @@
                 <li><span class="label">Género</span><span class="value">{{ profile.get_gender_display|default:"—" }}</span></li>
             {% endif %}
         </ul>
+        {% if not profile %}<p class="note">El cliente todavía no ha registrado sus datos de entrenamiento.</p>{% endif %}
     </div>
 
     {% if profile %}
         <div class="card-section">
-            <h3>Objetivo de entrenamiento</h3>
+            <h2>Objetivo de entrenamiento</h2>
             <ul class="data-list">
                 <li><span class="label">Objetivo</span><span class="value">{{ profile.get_goal_display|default:"—" }}</span></li>
                 <li><span class="label">Nivel de experiencia</span><span class="value">{{ profile.get_experience_level_display|default:"—" }}</span></li>
-                <li><span class="label">Días disponibles por semana</span><span class="value">{{ profile.available_days_per_week|default:"—" }}</span></li>
-                <li><span class="label">Tiempo disponible por sesión</span><span class="value">{% if profile.session_time_available_minutes %}{{ profile.session_time_available_minutes }} minutos{% else %}—{% endif %}</span></li>
+                <li><span class="label">Días disponibles por semana</span><span class="value">{{ profile.available_days_per_week|default_if_none:"—" }}</span></li>
+                <li><span class="label">Tiempo disponible por sesión</span><span class="value">{% if profile.session_time_available_minutes is not None %}{{ profile.session_time_available_minutes }} minutos{% else %}—{% endif %}</span></li>
                 <li><span class="label">Frecuencia previa de entrenamiento</span><span class="value">{% if profile.previous_training_days_per_week is not None %}{{ profile.previous_training_days_per_week }} días/semana{% else %}—{% endif %}</span></li>
             </ul>
         </div>
     {% endif %}
 
-    {% if physical_data %}
-        <div class="card-section">
-            <h3>Datos físicos</h3>
-            <ul class="data-list">
-                <li><span class="label">Peso</span><span class="value">{{ physical_data.weight_kg }} kg</span></li>
-                <li><span class="label">Altura</span><span class="value">{{ physical_data.height_cm }} cm</span></li>
-                <li><span class="label">IMC</span><span class="value">{{ physical_data.bmi }} — {{ physical_data.bmi_classification }}</span></li>
-                <li><span class="label">Cintura</span><span class="value">{% if physical_data.waist_circumference_cm %}{{ physical_data.waist_circumference_cm }} cm{% else %}—{% endif %}</span></li>
-                <li><span class="label">Grasa corporal</span><span class="value">{% if physical_data.body_fat_percentage %}{{ physical_data.body_fat_percentage }}%{% else %}—{% endif %}</span></li>
-            </ul>
-        </div>
-    {% endif %}
-
     <div class="card-section">
-        <h3>Rutinas del usuario</h3>
+        <h2>Datos físicos</h2>
+        {% if physical_data %}
+            <ul class="data-list">
+                <li><span class="label">Peso</span><span class="value">{% if physical_data.weight_kg is not None %}{{ physical_data.weight_kg }} kg{% else %}—{% endif %}</span></li>
+                <li><span class="label">Altura</span><span class="value">{% if physical_data.height_cm is not None %}{{ physical_data.height_cm }} cm{% else %}—{% endif %}</span></li>
+                <li><span class="label">IMC</span><span class="value">{% if physical_data.bmi is not None %}{{ physical_data.bmi }} kg/m² — {{ physical_data.bmi_classification }}{% else %}—{% endif %}</span></li>
+                <li><span class="label">Cintura</span><span class="value">{% if physical_data.waist_circumference_cm is not None %}{{ physical_data.waist_circumference_cm }} cm{% else %}—{% endif %}</span></li>
+                <li><span class="label">Grasa corporal</span><span class="value">{% if physical_data.body_fat_percentage is not None %}{{ physical_data.body_fat_percentage }}%{% else %}—{% endif %}</span></li>
+            </ul>
+        {% else %}
+            <p class="note">El cliente todavía no ha registrado mediciones físicas.</p>
+        {% endif %}
+    </div>
+
+    <section class="card-section profile-history">
+        <h2 id="client-routines">Rutinas del usuario</h2>
         {% if routine_assignments %}
-        <table class="exercise-table">
-            <thead>
-                <tr><th>Rutina</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Adherencia</th><th>Acción</th></tr>
-            </thead>
-            <tbody>
-                {% for assignment in routine_assignments %}
-                <tr>
-                    <td>{{ assignment.routine.name }}</td>
-                    <td>{{ assignment.start_date|date:"d/m/Y" }}</td>
-                    <td>{% if assignment.end_date %}{{ assignment.end_date|date:"d/m/Y" }}{% else %}—{% endif %}</td>
-                    <td>
-                        <span class="status-badge
-                            {% if assignment.status == 'EN_PROGRESO' %}status-active{% endif %}
-                            {% if assignment.status == 'FINALIZADA' %}status-inactive{% endif %}
-                            {% if assignment.status == 'CANCELADA' %}status-inactive{% endif %}
-                            {% if assignment.status == 'ASIGNADA' %}status-active{% endif %}
-                        ">
-                            {{ assignment.get_status_display }}
-                        </span>
-                    </td>
-                    <td>
-                        {% if assignment.adherence_percentage is not None %}
-                            {{ assignment.adherence_percentage }}%
-                        {% else %}
-                            —
-                        {% endif %}
-                    </td>
-                    <td class="exercise-actions">
-                        <a href="{% url 'routines:assignment_detail' assignment.pk %}">Ver</a>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="assignment-table-scroll" role="region" aria-labelledby="client-routines" tabindex="0">
+            <table class="exercise-table" aria-labelledby="client-routines">
+                <thead>
+                    <tr><th scope="col">Rutina</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Estado</th><th scope="col">Adherencia</th><th scope="col">Acción</th></tr>
+                </thead>
+                <tbody>
+                    {% for assignment in routine_assignments %}
+                    <tr>
+                        <th scope="row">{{ assignment.routine.name }}</th>
+                        <td>{{ assignment.start_date|date:"d/m/Y" }}</td>
+                        <td>{% if assignment.end_date %}{{ assignment.end_date|date:"d/m/Y" }}{% else %}—{% endif %}</td>
+                        <td>
+                            <span class="status-badge
+                                {% if assignment.status == 'EN_PROGRESO' %}status-active{% endif %}
+                                {% if assignment.status == 'FINALIZADA' %}status-inactive{% endif %}
+                                {% if assignment.status == 'CANCELADA' %}status-inactive{% endif %}
+                                {% if assignment.status == 'ASIGNADA' %}status-active{% endif %}
+                            ">
+                                {{ assignment.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if assignment.adherence_percentage is not None %}
+                                {{ assignment.adherence_percentage }}%
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="assignment-row-actions">
+                                <a href="{% url 'routines:assignment_detail' assignment.pk %}" aria-label="Ver asignación de {{ assignment.routine.name }}">Ver</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
         <p class="note">Este cliente todavía no tiene rutinas asignadas.</p>
         {% endif %}
         <div class="actions">
             <a class="btn" href="{% url 'recommendations:generate' client.username %}">Generar recomendación KNN</a>
-            <a class="btn" href="{% url 'routines:assignment_create' client.username %}">+ Asignar rutina</a>
+            <a class="btn btn-secondary" href="{% url 'routines:assignment_create' client.username %}">+ Asignar rutina</a>
         </div>
-    </div>
+    </section>
 
-    <div class="card-section">
-        <h3>Evaluaciones físicas</h3>
+    <section class="card-section profile-history">
+        <h2 id="client-evaluations">Evaluaciones físicas</h2>
         {% if evaluations %}
-        <table class="exercise-table">
-            <thead>
-                <tr><th>Fecha</th><th>Tipo</th><th>Entrenador</th><th>Acción</th></tr>
-            </thead>
-            <tbody>
-                {% for evaluation in evaluations %}
-                <tr>
-                    <td>{{ evaluation.conducted_at|date:"d/m/Y" }}</td>
-                    <td>{{ evaluation.get_evaluation_type_display }}</td>
-                    <td>{{ evaluation.trainer.username }}</td>
-                    <td class="exercise-actions">
-                        <a href="{% url 'assessments:detail' evaluation.pk %}">Ver</a>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="assignment-table-scroll" role="region" aria-labelledby="client-evaluations" tabindex="0">
+            <table class="exercise-table" aria-labelledby="client-evaluations">
+                <thead>
+                    <tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Entrenador</th><th scope="col">Acción</th></tr>
+                </thead>
+                <tbody>
+                    {% for evaluation in evaluations %}
+                    <tr>
+                        <td>{{ evaluation.conducted_at|date:"d/m/Y" }}</td>
+                        <th scope="row">{{ evaluation.get_evaluation_type_display }}</th>
+                        <td>{{ evaluation.trainer.username }}</td>
+                        <td>
+                            <div class="assignment-row-actions">
+                                <a href="{% url 'assessments:detail' evaluation.pk %}" aria-label="Ver evaluación del {{ evaluation.conducted_at|date:'d/m/Y' }}">Ver</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
         <p class="note">Este cliente todavía no tiene evaluaciones registradas.</p>
         {% endif %}
         <div class="actions">
             <a class="btn" href="{% url 'assessments:create' client.username %}">+ Nueva evaluación</a>
         </div>
-    </div>
+    </section>
 </div>
 
-<div class="actions">
-    <a class="btn btn-secondary" href="{% url 'profiles:client_list' %}">Volver a la lista</a>
 </div>
 {% endblock %}

@@ -3,24 +3,27 @@
 {% block title %}Nueva evaluación — Zpasio{% endblock %}
 
 {% block content %}
-<h2 class="page-title">Nueva evaluación física — {{ client.full_name|default:client.username }}</h2>
+<div class="assessment-visual-page">
+<header class="assignment-list-heading">
+    <span class="assessment-heading-icon">{% include "profiles/pilot_icon.html" with icon="pulse" only %}</span>
+    <h1 id="assessment-page-title" class="page-title">Nueva evaluación física</h1>
+    <p class="page-subtitle">Cliente: {{ client.full_name|default:client.username }}</p>
+</header>
 
-<form method="post" class="form" novalidate>
+<form method="post" class="form assessment-form" novalidate>
     {% csrf_token %}
 
-    <div class="card-section" style="max-width: 720px;">
-        <h3>Datos de la evaluación</h3>
+    <div class="card-section">
+        <h2>Datos de la evaluación</h2>
         {% for field in form %}
-            <p>
+            <div class="form-row">
                 <label for="{{ field.id_for_label }}">
                     {{ field.label }}{% if field.field.required %} <span class="required">*</span>{% endif %}
                 </label>
                 {{ field }}
-                {% if field.help_text %}<span class="help-text">{{ field.help_text }}</span>{% endif %}
-                {% for error in field.errors %}
-                    <div class="errorlist">{{ error }}</div>
-                {% endfor %}
-            </p>
+                {% if field.help_text %}<span id="{{ field.auto_id }}_helptext" class="help-text">{{ field.help_text }}</span>{% endif %}
+                {{ field.errors }}
+            </div>
         {% endfor %}
         {% if form.non_field_errors %}
             {% for error in form.non_field_errors %}
@@ -29,8 +32,8 @@
         {% endif %}
     </div>
 
-    <div class="card-section" style="max-width: 720px;">
-        <h3>Resultados de las pruebas</h3>
+    <div class="card-section">
+        <h2>Resultados de las pruebas</h2>
         <p class="help-text">
             Registrá únicamente resultados observables de pruebas definidas:
             nombre de la prueba, valor obtenido y unidad (p. ej. repeticiones,
@@ -43,30 +46,32 @@
             {% endfor %}
         {% endif %}
         {% for rform in formset %}
-            <fieldset style="border: 1px solid var(--border, #333); border-radius: 6px; margin-bottom: 12px; padding: 10px;">
+            <fieldset class="assessment-test">
                 <legend>Prueba {{ forloop.counter }}</legend>
-                {% for field in rform %}
-                    {% if field.name != "id" %}
-                    <p>
-                        <label for="{{ field.id_for_label }}">
-                            {{ field.label }}{% if field.field.required %} <span class="required">*</span>{% endif %}
-                        </label>
-                        {{ field }}
-                        {% if field.help_text %}<span class="help-text">{{ field.help_text }}</span>{% endif %}
-                        {% for error in field.errors %}
-                            <div class="errorlist">{{ error }}</div>
-                        {% endfor %}
-                    </p>
-                    {% endif %}
-                {% endfor %}
+                <div class="assessment-test-fields">
+                    {% for field in rform %}
+                        {% if field.is_hidden %}
+                            {% if field.name != "id" %}{{ field }}{{ field.errors }}{% endif %}
+                        {% else %}
+                            <div class="form-row{% if field.name == 'test_name' or field.name == 'notes' %} assessment-field-wide{% endif %}">
+                                <label for="{{ field.id_for_label }}">
+                                    {{ field.label }}{% if field.field.required %} <span class="required">*</span>{% endif %}
+                                </label>
+                                {{ field }}
+                                {% if field.help_text %}<span id="{{ field.auto_id }}_helptext" class="help-text">{{ field.help_text }}</span>{% endif %}
+                                {{ field.errors }}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
             </fieldset>
         {% endfor %}
     </div>
 
-    <button class="btn" type="submit">Registrar evaluación</button>
+    <div class="actions">
+        <button class="btn" type="submit">Guardar evaluación</button>
+        <a class="btn btn-secondary" href="{% url 'profiles:client_detail' client.username %}">Cancelar</a>
+    </div>
 </form>
-
-<div class="actions">
-    <a class="btn btn-secondary" href="{% url 'profiles:client_detail' client.username %}">Cancelar</a>
 </div>
 {% endblock %}

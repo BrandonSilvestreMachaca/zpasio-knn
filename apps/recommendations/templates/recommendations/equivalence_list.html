@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Equivalencias de Full Body — Zpasio{% endblock %}
+{% block content %}
+<div class="routine-visual-page">
+    <div class="card-stack">
+        <header class="assignment-list-heading">
+            <h1 class="page-title">Equivalencias de Full Body</h1>
+            <p class="page-subtitle">Propuestas, autorizaciones y revocaciones del catálogo de equivalencias.</p>
+        </header>
+        {% if perms.recommendations.propose_exercise_equivalence %}
+        <div class="actions"><a class="btn" href="{% url 'recommendations:equivalence_propose' %}">Proponer equivalencia</a></div>
+        {% endif %}
+        <section class="card-section">
+            <h2>Filtros</h2>
+            <form method="get" class="routine-list-filters">
+                {% for field in filters %}
+                <div class="routine-list-filter">{{ field.label_tag }} {{ field }} {{ field.errors }}</div>
+                {% endfor %}
+                <div class="actions">
+                    <button class="btn" type="submit">Filtrar</button>
+                    {% if request.GET %}<a class="btn btn-secondary" href="{% url 'recommendations:equivalence_list' %}">Limpiar filtros</a>{% endif %}
+                </div>
+            </form>
+        </section>
+        <section class="card-section" aria-labelledby="equivalences-title">
+            <h2 id="equivalences-title">Versiones registradas</h2>
+            {% if versions %}
+            <div class="assignment-table-scroll" role="region" aria-labelledby="equivalences-title" tabindex="0">
+                <table class="exercise-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Original</th><th scope="col">Sustituto</th><th scope="col">Sesión y puesto</th>
+                            <th scope="col">Versión</th><th scope="col">Estado</th><th scope="col">Proponente</th>
+                            <th scope="col">Última acción</th><th scope="col">Detalle</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for version in versions %}
+                        <tr>
+                            <th scope="row">{{ version.original_slot.exercise.name }}</th><td>{{ version.substitute.name }}</td>
+                            <td>{{ version.original_slot.session.name|default:"—" }} · {{ version.original_slot.order }}</td>
+                            <td>{{ version.version }}</td><td><span class="status-badge">{{ version.get_status_display }}</span></td>
+                            <td>{{ version.proposed_by.full_name|default:version.proposed_by.username }}</td>
+                            <td>{% if version.last_action == "authorize" %}Autorización{% elif version.last_action == "revoke" %}Revocación{% elif version.last_action == "propose" %}Propuesta{% endif %} {{ version.last_action_at|date:"d/m/Y H:i" }}</td>
+                            <td><a href="{% url 'recommendations:equivalence_detail' version.pk %}">Ver versión {{ version.version }}</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% elif request.GET %}
+            <p class="note">No se encontraron versiones con estos filtros.</p>
+            {% else %}
+            <p class="note">Aún no hay equivalencias registradas.</p>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

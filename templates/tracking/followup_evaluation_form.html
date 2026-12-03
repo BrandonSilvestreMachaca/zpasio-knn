@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} — Zpasio{% endblock %}
+
+{% block content %}
+<div class="tracking-workflow-page tracking-workflow-editor tracking-review-page">
+<header class="tracking-workflow-heading">
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">Seguimiento: {{ tracking.assignment.routine.name }} → {{ tracking.user.full_name|default:tracking.user.username }}</p>
+</header>
+    <form method="post" class="form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <h2>Datos de la evaluación</h2>
+        <div class="form-row">
+            {{ form.observations.label_tag }}
+            {{ form.observations }}
+            {% if form.observations.help_text %}<div id="{{ form.observations.auto_id }}_helptext" class="help-text">{{ form.observations.help_text }}</div>{% endif %}
+            {{ form.observations.errors }}
+        </div>
+
+        <h2 class="tracking-review-section-title">Resultados de la evaluación</h2>
+        <p class="note" style="margin-bottom: var(--space-4);">Agregue al menos un resultado de prueba física.</p>
+
+        {{ formset.management_form }}
+        {{ formset.non_form_errors }}
+        <div id="results-formset">
+            {% for form in formset %}
+            <fieldset class="formset-form tracking-review-test">
+                <legend>Resultado de prueba física</legend>
+                {{ form.non_field_errors }}
+                <div class="tracking-review-test-fields">
+                    {% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
+                    <div class="tracking-review-wide">
+                        {{ form.test_name.label_tag }}
+                        {{ form.test_name }}
+                        {% if form.test_name.help_text %}<div id="{{ form.test_name.auto_id }}_helptext" class="help-text">{{ form.test_name.help_text }}</div>{% endif %}
+                        {{ form.test_name.errors }}
+                    </div>
+                    <div>
+                        {{ form.value.label_tag }}
+                        {{ form.value }}
+                        {% if form.value.help_text %}<div id="{{ form.value.auto_id }}_helptext" class="help-text">{{ form.value.help_text }}</div>{% endif %}
+                        {{ form.value.errors }}
+                    </div>
+                    <div>
+                        {{ form.unit.label_tag }}
+                        {{ form.unit }}
+                        {% if form.unit.help_text %}<div id="{{ form.unit.auto_id }}_helptext" class="help-text">{{ form.unit.help_text }}</div>{% endif %}
+                        {{ form.unit.errors }}
+                    </div>
+                    <div class="tracking-review-wide">
+                        {{ form.notes.label_tag }}
+                        {{ form.notes }}
+                        {% if form.notes.help_text %}<div id="{{ form.notes.auto_id }}_helptext" class="help-text">{{ form.notes.help_text }}</div>{% endif %}
+                        {{ form.notes.errors }}
+                    </div>
+                    {% if form.DELETE %}
+                    <div class="tracking-review-option">
+                        <label>
+                            {{ form.DELETE }} Eliminar
+                        </label>
+                        {{ form.DELETE.errors }}
+                    </div>
+                    {% endif %}
+                </div>
+            </fieldset>
+            {% endfor %}
+        </div>
+
+        <button type="button" id="add-result" class="btn btn-secondary tracking-review-add">+ Agregar resultado</button>
+
+        <div class="actions">
+            <button type="submit" class="btn">Guardar evaluación</button>
+            <a href="{% url 'tracking:detail' tracking.pk %}" class="btn btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const formset = document.getElementById('results-formset');
+    const addButton = document.getElementById('add-result');
+    const totalForms = document.getElementById('id_results-TOTAL_FORMS');
+    
+    addButton.addEventListener('click', function() {
+        const formNum = parseInt(totalForms.value);
+        const newForm = document.querySelector('.formset-form').cloneNode(true);
+        
+        // Actualizar índices
+        newForm.innerHTML = newForm.innerHTML.replace(/results-\d+/g, 'results-' + formNum);
+        newForm.innerHTML = newForm.innerHTML.replace(/id_results-\d+/g, 'id_results-' + formNum);
+        newForm.innerHTML = newForm.innerHTML.replace(/for="id_results-\d+/g, 'for="id_results-' + formNum);
+        
+        // Limpiar valores
+        newForm.querySelectorAll('input, select, textarea').forEach(function(input) {
+            if (input.type !== 'hidden') input.value = '';
+        });
+        
+        formset.appendChild(newForm);
+        totalForms.value = formNum + 1;
+    });
+});
+</script>
+{% endblock %}

@@ -22,6 +22,15 @@
                 class="app-nav-link{% if ns == 'routines' and name == 'assignment_list' or ns == 'routines' and name == 'assignment_create' or ns == 'routines' and name == 'assignment_detail' or ns == 'routines' and name == 'assignment_update' %} is-active{% endif %}"
                 href="{% url 'routines:assignment_list' %}"
             >Asignaciones</a>
+            <a
+                class="app-nav-link{% if ns == 'tracking' and name == 'dashboard' %} is-active{% endif %}"
+                href="{% url 'tracking:dashboard' %}"
+            >Seguimiento</a>
+            <a
+                class="app-nav-link{% if ns == 'recommendations' and name == 'model_performance' %} is-active{% endif %}"
+                href="{% url 'recommendations:model_performance' %}"
+                {% if ns == 'recommendations' and name == 'model_performance' %}aria-current="page"{% endif %}
+            >Rendimiento del modelo</a>
         {% else %}
             <a
                 class="app-nav-link{% if ns == 'routines' and name == 'assignment_list' or ns == 'routines' and name == 'assignment_detail' %} is-active{% endif %}"

@@ -3,8 +3,12 @@
 {% block title %}Ejercicios — Zpasio{% endblock %}
 
 {% block content %}
-<h2 class="page-title">Ejercicios</h2>
-<p class="page-subtitle">Catálogo de ejercicios del gimnasio.</p>
+<div class="exercise-visual-page">
+<header class="assignment-list-heading">
+    <span class="exercise-heading-icon">{% include "profiles/pilot_icon.html" with icon="strength" only %}</span>
+    <h1 id="exercise-list-title" class="page-title">Ejercicios</h1>
+    <p class="page-subtitle">Catálogo de ejercicios del gimnasio.</p>
+</header>
 
 {% if user.is_entrenador %}
 <div class="actions">
@@ -12,44 +16,69 @@
 </div>
 {% endif %}
 
-{% if exercises %}
-<div class="card-section" style="max-width: 720px;">
-    <table class="exercise-table">
-        <thead>
-            <tr>
-                <th>Nombre</th>
-                <th>Grupo muscular</th>
-                <th>Dificultad</th>
-                <th>Estado</th>
-                {% if user.is_entrenador %}<th>Acciones</th>{% endif %}
-            </tr>
-        </thead>
-        <tbody>
-            {% for exercise in exercises %}
-            <tr>
-                <td>{{ exercise.name }}</td>
-                <td>{{ exercise.get_muscle_group_display }}</td>
-                <td>{{ exercise.get_difficulty_display }}</td>
-                <td>
-                    {% if exercise.is_active %}
-                        <span class="status-badge status-active">Activo</span>
-                    {% else %}
-                        <span class="status-badge status-inactive">Inactivo</span>
+<div class="card-section exercise-list-card">
+    <form action="{% url 'exercises:list' %}" method="get" class="exercise-list-filters" role="search" aria-label="Buscar ejercicios" novalidate>
+        {% for field in filter_form %}
+        <div class="exercise-list-filter">
+            {{ field.label_tag }}
+            {{ field }}
+            {{ field.errors }}
+        </div>
+        {% endfor %}
+        <div class="actions">
+            <button type="submit" class="btn">Buscar</button>
+            {% if has_filters or filter_form.errors %}
+            <a href="{% url 'exercises:list' %}" class="btn btn-secondary">Limpiar filtros</a>
+            {% endif %}
+        </div>
+    </form>
+{% if filter_form.errors %}
+    <p class="note">Corrige los filtros señalados para ver los ejercicios.</p>
+{% elif exercises %}
+    <p id="exercise-scroll-hint" class="note exercise-scroll-hint">Desplaza la tabla horizontalmente para ver todas las columnas.</p>
+    <div class="assignment-table-scroll" role="region" aria-labelledby="exercise-list-title" aria-describedby="exercise-scroll-hint" tabindex="0">
+        <table class="exercise-table" aria-labelledby="exercise-list-title">
+            <thead>
+                <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Grupo muscular</th>
+                    <th scope="col">Dificultad</th>
+                    <th scope="col">Estado</th>
+                    {% if user.is_entrenador %}<th scope="col">Acciones</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for exercise in exercises %}
+                <tr>
+                    <th scope="row">{{ exercise.name }}</th>
+                    <td>{{ exercise.get_muscle_group_display }}</td>
+                    <td>{{ exercise.get_difficulty_display }}</td>
+                    <td>
+                        {% if exercise.is_active %}
+                            <span class="status-badge status-active">Activo</span>
+                        {% else %}
+                            <span class="status-badge status-inactive">Inactivo</span>
+                        {% endif %}
+                    </td>
+                    {% if user.is_entrenador %}
+                    <td>
+                        <div class="assignment-row-actions">
+                            <a href="{% url 'exercises:detail' exercise.pk %}" aria-label="Ver {{ exercise.name }}">Ver</a>
+                            <a href="{% url 'exercises:update' exercise.pk %}" aria-label="Editar {{ exercise.name }}">Editar</a>
+                            <a class="exercise-danger-link" href="{% url 'exercises:delete' exercise.pk %}" aria-label="Desactivar {{ exercise.name }}">Desactivar</a>
+                        </div>
+                    </td>
                     {% endif %}
-                </td>
-                {% if user.is_entrenador %}
-                <td class="exercise-actions">
-                    <a href="{% url 'exercises:detail' exercise.pk %}">Ver</a>
-                    <a href="{% url 'exercises:update' exercise.pk %}">Editar</a>
-                    <a class="danger-link" href="{% url 'exercises:delete' exercise.pk %}">Eliminar</a>
-                </td>
-                {% endif %}
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% elif has_filters %}
+    <p class="note exercise-empty">No se encontraron ejercicios con los filtros actuales.</p>
 {% else %}
-<p class="note">Todavía no hay ejercicios registrados.</p>
+    <p class="note exercise-empty">Todavía no hay ejercicios registrados.</p>
 {% endif %}
+</div>
+</div>
 {% endblock %}
